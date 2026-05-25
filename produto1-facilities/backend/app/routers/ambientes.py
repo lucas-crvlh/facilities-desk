@@ -2,57 +2,42 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.ambiente import Ambiente
+from app.schemas.ambiente import AmbienteCreate, AmbienteResponse
 from app.services.qrcode_service import gerar_qr_code
+from app.core.deps import get_current_user
+from app.models.usuario import Usuario
 
 router = APIRouter(prefix="/ambientes", tags=["Ambientes"])
 
 
-@router.post("/")
+@router.post("/", response_model=AmbienteResponse)
 def criar_ambiente(
-    nome: str,
-    localizacao: str,
-    tipo: str,
-    tenant_id: int = 1,
+    dados: AmbienteCreate,
+    current_user: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Cria um novo ambiente e gera o QR Code automaticamente.
-    Retorna os dados do ambiente + o caminho da imagem do QR Code.
-    """
     ambiente = Ambiente(
-        tenant_id=tenant_id,
-        nome=nome,
-        localizacao=localizacao,
-        tipo=tipo
+        tenant_id=current_user.tenant_id,
+        nome=dados.nome,
+        localizacao=dados.localizacao,
+        tipo=dados.tipo
     )
     db.add(ambiente)
     db.commit()
     db.refresh(ambiente)
 
-    # Gera a imagem do QR Code
-    qr_path = gerar_qr_code(ambiente.qr_code_id, nome)
+    gerar_qr_code(ambiente.qr_code_id, dados.nome)
 
-    return {
-        "id": ambiente.id,
-        "nome": ambiente.nome,
-        "localizacao": ambiente.localizacao,
-        "tipo": ambiente.tipo,
-        "qr_code_id": ambiente.qr_code_id,
-        "qr_code_imagem": qr_path,
-        "link_chamado": f"http://localhost:3000/chamado/{ambiente.qr_code_id}"
-    }
+    return ambiente
 
 
-@router.get("/")
+@router.get("/", response_model=list[AmbienteResponse])
 def listar_ambientes(
-    tenant_id: int = 1,
+    current_user: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Lista todos os ambientes ativos de um tenant.
-    """
     return db.query(Ambiente).filter(
-        Ambiente.tenant_id == tenant_id,
+        Ambiente.tenant_id == current_user.tenant_id,
         Ambiente.ativo == True
     ).all()
 
@@ -60,11 +45,12 @@ def listar_ambientes(
 @router.get("/{qr_id}")
 def buscar_por_qr(qr_id: str, db: Session = Depends(get_db)):
     """
-    Busca um ambiente pelo QR Code ID.
+    Endpoint público — não exige autenticação.
     Chamado quando o funcionário escaneia o QR Code.
     """
     ambiente = db.query(Ambiente).filter(
-        Ambiente.qr_code_id == qr_id
+        Ambiente.qr_code_id == qr_id,
+        Ambiente.ativo == True
     ).first()
 
     if not ambiente:
@@ -76,12 +62,14 @@ def buscar_por_qr(qr_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/{ambiente_id}")
-def desativar_ambiente(ambiente_id: int, db: Session = Depends(get_db)):
-    """
-    Desativa um ambiente (soft delete — não apaga do banco).
-    """
+def desativar_ambiente(
+    ambiente_id: int,
+    current_user: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
     ambiente = db.query(Ambiente).filter(
-        Ambiente.id == ambiente_id
+        Ambiente.id == ambiente_id,
+        Ambiente.tenant_id == current_user.tenant_id
     ).first()
 
     if not ambiente:

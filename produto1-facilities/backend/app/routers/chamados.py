@@ -5,36 +5,59 @@ from app.database import get_db
 from app.models.chamado import Chamado, StatusChamado, SLA_POR_PRIORIDADE
 from app.models.ambiente import Ambiente
 from app.models.checklist import ChecklistItem, CHECKLIST_TEMPLATES
+from app.schemas.chamado import ChamadoResponse, TimelineResponse, TimelineItem
 from app.services.auditoria_service import registrar
 from app.services.sla_service import calcular_vencimento
 from app.services.notificacao import enviar_alerta
+from app.core.deps import get_current_user
+from app.models.usuario import Usuario, RoleUsuario
 import shutil, os
 
 router = APIRouter(prefix="/chamados", tags=["Chamados"])
 
+# Transições válidas de status
+TRANSICOES_VALIDAS = {
+    StatusChamado.aberto:       [StatusChamado.em_andamento, StatusChamado.cancelado],
+    StatusChamado.em_andamento: [StatusChamado.aguardando, StatusChamado.resolvido, StatusChamado.cancelado],
+    StatusChamado.aguardando:   [StatusChamado.em_andamento, StatusChamado.cancelado],
+    StatusChamado.resolvido:    [StatusChamado.aberto],  # reabertura
+    StatusChamado.cancelado:    []
+}
+
+
+def validar_transicao(status_atual: StatusChamado, novo_status: StatusChamado):
+    permitidos = TRANSICOES_VALIDAS.get(status_atual, [])
+    if novo_status not in permitidos:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Transição inválida: '{status_atual}' → '{novo_status}'. "
+                   f"Permitidos: {[s.value for s in permitidos]}"
+        )
+
 
 @router.post("/")
 async def abrir_chamado(
-    qr_id: str             = Form(...),
-    titulo: str            = Form(...),
-    descricao: str         = Form(""),
-    categoria: str         = Form("outro"),
-    prioridade: str        = Form("media"),
-    nome_solicitante: str  = Form(...),
+    qr_id: str            = Form(...),
+    titulo: str           = Form(...),
+    descricao: str        = Form(""),
+    categoria: str        = Form("outro"),
+    prioridade: str       = Form("media"),
+    nome_solicitante: str = Form(...),
     email_solicitante: str = Form(""),
-    foto: UploadFile       = File(None),
-    db: Session            = Depends(get_db)
+    foto: UploadFile      = File(None),
+    db: Session           = Depends(get_db)
 ):
     """
-    Abre um novo chamado a partir do QR Code escaneado.
-    Cria checklist automático por categoria.
-    Inicia a contagem do SLA.
+    Endpoint público — qualquer pessoa com o QR Code pode abrir chamado.
     """
     ambiente = db.query(Ambiente).filter(
-        Ambiente.qr_code_id == qr_id
+        Ambiente.qr_code_id == qr_id,
+        Ambiente.ativo == True
     ).first()
 
-    # Salva foto de abertura se enviada
+    if not ambiente:
+        raise HTTPException(status_code=404, detail="QR Code inválido")
+
     foto_url = None
     if foto:
         os.makedirs("uploads/abertura", exist_ok=True)
@@ -43,8 +66,8 @@ async def abrir_chamado(
             shutil.copyfileobj(foto.file, f)
 
     chamado = Chamado(
-        tenant_id=ambiente.tenant_id if ambiente else 1,
-        ambiente_id=ambiente.id if ambiente else None,
+        tenant_id=ambiente.tenant_id,
+        ambiente_id=ambiente.id,
         titulo=titulo,
         descricao=descricao,
         categoria=categoria,
@@ -59,25 +82,18 @@ async def abrir_chamado(
     db.commit()
     db.refresh(chamado)
 
-    # Cria checklist automático pela categoria
-    template = CHECKLIST_TEMPLATES.get(
-        categoria, CHECKLIST_TEMPLATES["outro"]
-    )
+    template = CHECKLIST_TEMPLATES.get(categoria, CHECKLIST_TEMPLATES["outro"])
     for item_desc in template:
         db.add(ChecklistItem(chamado_id=chamado.id, descricao=item_desc))
     db.commit()
 
-    # Registra na auditoria
-    nome_local = ambiente.nome if ambiente else "não identificado"
     registrar(
         db=db,
         chamado_id=chamado.id,
         acao="aberto",
-        descricao=f"Chamado aberto por {nome_solicitante} "
-                  f"via QR Code do ambiente '{nome_local}'"
+        descricao=f"Chamado aberto por {nome_solicitante} via QR Code do ambiente '{ambiente.nome}'"
     )
-
-    enviar_alerta(chamado, nome_local)
+    enviar_alerta(chamado, ambiente.nome)
 
     return {
         "numero_chamado": chamado.id,
@@ -93,26 +109,24 @@ async def abrir_chamado(
 @router.patch("/{chamado_id}/assumir")
 def assumir_chamado(
     chamado_id: int,
-    tecnico_id: int,
+    current_user: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Técnico assume o chamado.
-    Muda status para em_andamento e registra na auditoria.
-    """
-    chamado = db.query(Chamado).filter(Chamado.id == chamado_id).first()
+    chamado = db.query(Chamado).filter(
+        Chamado.id == chamado_id,
+        Chamado.tenant_id == current_user.tenant_id
+    ).first()
     if not chamado:
         raise HTTPException(status_code=404, detail="Chamado não encontrado")
 
+    validar_transicao(chamado.status, StatusChamado.em_andamento)
+
     chamado.status = StatusChamado.em_andamento
-    chamado.tecnico_id = tecnico_id
+    chamado.tecnico_id = current_user.id
     chamado.assumido_em = datetime.utcnow()
     db.commit()
 
-    registrar(
-        db, chamado_id, "assumido",
-        f"Chamado assumido pelo técnico ID {tecnico_id}"
-    )
+    registrar(db, chamado_id, "assumido", f"Assumido por {current_user.nome}")
     return {"mensagem": "Chamado assumido com sucesso"}
 
 
@@ -120,11 +134,9 @@ def assumir_chamado(
 def concluir_item_checklist(
     chamado_id: int,
     item_id: int,
+    current_user: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Marca um item do checklist como concluído.
-    """
     item = db.query(ChecklistItem).filter(
         ChecklistItem.id == item_id,
         ChecklistItem.chamado_id == chamado_id
@@ -143,28 +155,25 @@ async def resolver_chamado(
     chamado_id: int,
     descricao_resolucao: str   = Form(...),
     foto_resolucao: UploadFile = File(None),
+    current_user: Usuario      = Depends(get_current_user),
     db: Session                = Depends(get_db)
 ):
-    """
-    Fecha o chamado com evidência de resolução.
-    Exige checklist 100% completo e foto final.
-    """
-    chamado = db.query(Chamado).filter(Chamado.id == chamado_id).first()
+    chamado = db.query(Chamado).filter(
+        Chamado.id == chamado_id,
+        Chamado.tenant_id == current_user.tenant_id
+    ).first()
     if not chamado:
         raise HTTPException(status_code=404, detail="Chamado não encontrado")
 
-    # Bloqueia se checklist incompleto
-    itens_pendentes = [
-        i for i in chamado.checklist_items if not i.concluido
-    ]
+    validar_transicao(chamado.status, StatusChamado.resolvido)
+
+    itens_pendentes = [i for i in chamado.checklist_items if not i.concluido]
     if itens_pendentes:
         raise HTTPException(
             status_code=400,
-            detail=f"Checklist incompleto: "
-                   f"{len(itens_pendentes)} item(ns) pendente(s)"
+            detail=f"Checklist incompleto: {len(itens_pendentes)} item(ns) pendente(s)"
         )
 
-    # Salva foto de resolução
     foto_url = None
     if foto_resolucao:
         os.makedirs("uploads/resolucao", exist_ok=True)
@@ -179,51 +188,49 @@ async def resolver_chamado(
     chamado.resolvido_em = datetime.utcnow()
     db.commit()
 
-    registrar(
-        db, chamado_id, "resolvido",
-        f"Resolvido: {descricao_resolucao}"
-    )
+    registrar(db, chamado_id, "resolvido", f"Resolvido por {current_user.nome}: {descricao_resolucao}")
     return {"mensagem": "Chamado resolvido com evidência registrada"}
 
 
-@router.get("/{chamado_id}/timeline")
-def ver_timeline(chamado_id: int, db: Session = Depends(get_db)):
-    """
-    Retorna o histórico completo de um chamado.
-    Usado para auditoria e acompanhamento.
-    """
-    chamado = db.query(Chamado).filter(Chamado.id == chamado_id).first()
+@router.get("/{chamado_id}/timeline", response_model=TimelineResponse)
+def ver_timeline(
+    chamado_id: int,
+    current_user: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    chamado = db.query(Chamado).filter(
+        Chamado.id == chamado_id,
+        Chamado.tenant_id == current_user.tenant_id
+    ).first()
     if not chamado:
         raise HTTPException(status_code=404, detail="Chamado não encontrado")
 
-    return {
-        "chamado_id": chamado_id,
-        "titulo": chamado.titulo,
-        "status_atual": chamado.status,
-        "sla_vencido": chamado.sla_vencido,
-        "timeline": [
-            {
-                "acao": e.acao,
-                "descricao": e.descricao,
-                "quando": e.criado_em
-            }
+    return TimelineResponse(
+        chamado_id=chamado_id,
+        titulo=chamado.titulo,
+        status_atual=chamado.status,
+        sla_vencido=chamado.sla_vencido,
+        timeline=[
+            TimelineItem(
+                acao=e.acao,
+                descricao=e.descricao,
+                quando=e.criado_em
+            )
             for e in chamado.historico
         ]
-    }
+    )
 
 
-@router.get("/")
+@router.get("/", response_model=list[ChamadoResponse])
 def listar_chamados(
     status: str = None,
     prioridade: str = None,
-    tenant_id: int = 1,
+    current_user: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """
-    Lista chamados com filtros opcionais.
-    """
-    query = db.query(Chamado).filter(Chamado.tenant_id == tenant_id)
-
+    query = db.query(Chamado).filter(
+        Chamado.tenant_id == current_user.tenant_id
+    )
     if status:
         query = query.filter(Chamado.status == status)
     if prioridade:
