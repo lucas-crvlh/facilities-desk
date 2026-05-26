@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import api from '../api/api';
 
 function DetalhesChamado() {
@@ -11,10 +12,13 @@ function DetalhesChamado() {
   const [assumindo, setAssumindo] = useState(false);
   const [resolvendo, setResolvendo] = useState(false);
   const [descricaoResolucao, setDescricaoResolucao] = useState('');
-  const [erro, setErro] = useState('');
-  const [sucesso, setSucesso] = useState('');
+  const carregado = useRef(false);
 
-  useEffect(() => { carregarChamado(); }, [id]);
+  useEffect(() => {
+    if (carregado.current) return;
+    carregado.current = true;
+    carregarChamado();
+  }, [id]);
 
   const carregarChamado = async () => {
     try {
@@ -26,7 +30,7 @@ function DetalhesChamado() {
       setChamado(chamadoEncontrado);
       setTimeline(resTimeline.data.timeline);
     } catch {
-      setErro('Erro ao carregar chamado.');
+      toast.error('Erro ao carregar chamado.');
     } finally {
       setLoading(false);
     }
@@ -34,13 +38,13 @@ function DetalhesChamado() {
 
   const assumirChamado = async () => {
     setAssumindo(true);
-    setErro('');
     try {
       await api.patch(`/chamados/${id}/assumir`);
-      setSucesso('Chamado assumido com sucesso!');
+      toast.success('Chamado assumido com sucesso!');
+      carregado.current = false;
       carregarChamado();
     } catch (e) {
-      setErro(e.response?.data?.detail || 'Erro ao assumir chamado.');
+      toast.error(e.response?.data?.detail || 'Erro ao assumir chamado.');
     } finally {
       setAssumindo(false);
     }
@@ -48,20 +52,20 @@ function DetalhesChamado() {
 
   const resolverChamado = async () => {
     if (!descricaoResolucao.trim()) {
-      setErro('Informe a descrição da resolução.');
+      toast.error('Informe a descrição da resolução.');
       return;
     }
     setResolvendo(true);
-    setErro('');
     try {
       const formData = new FormData();
       formData.append('descricao_resolucao', descricaoResolucao);
       await api.patch(`/chamados/${id}/resolver`, formData);
-      setSucesso('Chamado resolvido com sucesso!');
+      toast.success('Chamado resolvido com sucesso!');
       setDescricaoResolucao('');
+      carregado.current = false;
       carregarChamado();
     } catch (e) {
-      setErro(e.response?.data?.detail || 'Erro ao resolver chamado.');
+      toast.error(e.response?.data?.detail || 'Erro ao resolver chamado.');
     } finally {
       setResolvendo(false);
     }
@@ -96,13 +100,9 @@ function DetalhesChamado() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      {/* Header */}
       <div className="bg-[#1a1a2e] text-white px-6 py-4 flex justify-between items-center">
         <div>
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="text-gray-300 hover:text-white text-sm mb-1 flex items-center gap-1"
-          >
+          <button onClick={() => navigate('/dashboard')} className="text-gray-300 hover:text-white text-sm mb-1 flex items-center gap-1">
             ← Voltar
           </button>
           <h1 className="text-lg font-bold">Chamado #{chamado.id}</h1>
@@ -118,18 +118,6 @@ function DetalhesChamado() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
-
-        {/* Alertas */}
-        {erro && (
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">
-            {erro}
-          </div>
-        )}
-        {sucesso && (
-          <div className="bg-green-50 border border-green-200 text-green-700 rounded-lg px-4 py-3 text-sm">
-            {sucesso}
-          </div>
-        )}
 
         {/* Detalhes */}
         <div className="bg-white rounded-xl shadow-sm p-6">
@@ -162,7 +150,7 @@ function DetalhesChamado() {
           )}
         </div>
 
-        {/* Ações */}
+        {/* Assumir */}
         {chamado.status === 'aberto' && (
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h3 className="font-bold text-[#1a1a2e] mb-3">Assumir Chamado</h3>
@@ -179,6 +167,7 @@ function DetalhesChamado() {
           </div>
         )}
 
+        {/* Resolver */}
         {chamado.status === 'em_andamento' && (
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h3 className="font-bold text-[#1a1a2e] mb-3">Resolver Chamado</h3>
@@ -224,7 +213,6 @@ function DetalhesChamado() {
             </div>
           )}
         </div>
-
       </div>
     </div>
   );

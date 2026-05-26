@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import api from '../api/api';
 
 function Ambientes() {
@@ -9,8 +10,6 @@ function Ambientes() {
   const [criando, setCriando] = useState(false);
   const [mostrarForm, setMostrarForm] = useState(false);
   const [form, setForm] = useState({ nome: '', localizacao: '', tipo: 'sala' });
-  const [erro, setErro] = useState('');
-  const [sucesso, setSucesso] = useState('');
 
   useEffect(() => { carregarAmbientes(); }, []);
 
@@ -19,7 +18,7 @@ function Ambientes() {
       const res = await api.get('/ambientes/');
       setAmbientes(res.data);
     } catch {
-      setErro('Erro ao carregar ambientes.');
+      toast.error('Erro ao carregar ambientes.');
     } finally {
       setLoading(false);
     }
@@ -28,15 +27,14 @@ function Ambientes() {
   const criarAmbiente = async (e) => {
     e.preventDefault();
     setCriando(true);
-    setErro('');
     try {
       await api.post('/ambientes/', form);
-      setSucesso('Ambiente criado com sucesso!');
+      toast.success('Ambiente criado com sucesso!');
       setForm({ nome: '', localizacao: '', tipo: 'sala' });
       setMostrarForm(false);
       carregarAmbientes();
     } catch (err) {
-      setErro(err.response?.data?.detail || 'Erro ao criar ambiente.');
+      toast.error(err.response?.data?.detail || 'Erro ao criar ambiente.');
     } finally {
       setCriando(false);
     }
@@ -46,10 +44,10 @@ function Ambientes() {
     if (!window.confirm(`Desativar "${nome}"?`)) return;
     try {
       await api.delete(`/ambientes/${id}`);
-      setSucesso('Ambiente desativado.');
+      toast.success('Ambiente desativado.');
       carregarAmbientes();
     } catch {
-      setErro('Erro ao desativar ambiente.');
+      toast.error('Erro ao desativar ambiente.');
     }
   };
 
@@ -65,8 +63,9 @@ function Ambientes() {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      toast.success('QR Code baixado!');
     } catch {
-      setErro('Erro ao baixar QR Code.');
+      toast.error('Erro ao baixar QR Code.');
     }
   };
 
@@ -78,7 +77,6 @@ function Ambientes() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      {/* Header */}
       <div className="bg-[#1a1a2e] text-white px-6 py-4 flex justify-between items-center">
         <div>
           <button onClick={() => navigate('/dashboard')} className="text-gray-300 hover:text-white text-sm mb-1 flex items-center gap-1">
@@ -95,12 +93,6 @@ function Ambientes() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-4">
-
-        {/* Alertas */}
-        {erro && <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">{erro}</div>}
-        {sucesso && <div className="bg-green-50 border border-green-200 text-green-700 rounded-lg px-4 py-3 text-sm">{sucesso}</div>}
-
-        {/* Formulário */}
         {mostrarForm && (
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h2 className="font-bold text-[#1a1a2e] mb-4">Novo Ambiente</h2>
@@ -161,12 +153,10 @@ function Ambientes() {
           </div>
         )}
 
-        {/* Lista */}
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="font-bold text-[#1a1a2e] mb-4">
             Ambientes Cadastrados ({ambientes.length})
           </h2>
-
           {loading ? (
             <p className="text-gray-400 text-center py-8">Carregando...</p>
           ) : ambientes.length === 0 ? (
