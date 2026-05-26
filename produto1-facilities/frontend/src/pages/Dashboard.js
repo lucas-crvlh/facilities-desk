@@ -65,13 +65,15 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      {/* Header */}
       <div className="bg-[#1a1a2e] text-white px-6 py-4 flex justify-between items-center">
-        <div>
-          <h1 className="text-xl font-bold">Elus Facilities</h1>
-          <p className="text-sm text-gray-300">
-            Olá, {usuario.nome} · <span className="capitalize">{usuario.role}</span>
-          </p>
+        <div className="flex items-center gap-3">
+          <img src={require('../logo.png')} alt="Elus" className="w-8 h-8 rounded-lg" />
+          <div>
+            <h1 className="text-xl font-bold">Elus Facilities</h1>
+            <p className="text-sm text-gray-300">
+              Olá, {usuario.nome} · <span className="capitalize">{usuario.role}</span>
+            </p>
+          </div>
         </div>
         <button
           onClick={logout}
@@ -82,21 +84,15 @@ function Dashboard() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 py-6">
-
-        {/* Alerta SLA */}
         {slaVencidos > 0 && (
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 mb-4 flex justify-between items-center">
             <span className="font-semibold">⚠️ {slaVencidos} chamado(s) com SLA vencido</span>
-            <button
-              onClick={() => setFiltroStatus('aberto')}
-              className="text-sm underline"
-            >
+            <button onClick={() => setFiltroStatus('aberto')} className="text-sm underline">
               Ver agora
             </button>
           </div>
         )}
 
-        {/* Cards de resumo */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           {[
             { label: 'Total', valor: chamados.length, onClick: () => setFiltroStatus('todos') },
@@ -115,7 +111,6 @@ function Dashboard() {
           ))}
         </div>
 
-        {/* Lista de chamados */}
         <div className="bg-white rounded-xl shadow-sm p-6">
           <div className="flex flex-wrap justify-between items-center mb-4 gap-3">
             <h2 className="text-lg font-bold text-[#1a1a2e]">
@@ -151,10 +146,7 @@ function Dashboard() {
               >
                 Ambientes
               </button>
-              <button
-                onClick={carregarDados}
-                className="text-sm text-blue-600 hover:underline"
-              >
+              <button onClick={carregarDados} className="text-sm text-blue-600 hover:underline">
                 Atualizar
               </button>
             </div>
@@ -172,9 +164,7 @@ function Dashboard() {
                 >
                   <div className="flex justify-between items-start">
                     <div>
-                      <p className="font-semibold text-[#1a1a2e]">
-                        #{c.id} — {c.titulo}
-                      </p>
+                      <p className="font-semibold text-[#1a1a2e]">#{c.id} — {c.titulo}</p>
                       <p className="text-sm text-gray-500 mt-0.5">
                         {c.nome_solicitante} · {new Date(c.aberto_em).toLocaleString('pt-BR')}
                       </p>

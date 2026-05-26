@@ -35,16 +35,14 @@ function Login() {
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
       <div className="bg-white rounded-2xl shadow-lg p-8 w-full max-w-md">
         <div className="flex flex-col items-center mb-8">
-  <img src={logo} alt="Elus" className="w-20 h-20 rounded-2xl mb-4" />
-  <h1 className="text-2xl font-bold text-[#1a1a2e]">Grupo Elus Facilities</h1>
-  <p className="text-gray-500 text-sm mt-1">Sistema de Gestão de Chamados</p>
-</div>
+          <img src={logo} alt="Elus" className="w-20 h-20 rounded-2xl mb-4" />
+          <h1 className="text-2xl font-bold text-[#1a1a2e]">Grupo Elus Facilities</h1>
+          <p className="text-gray-500 text-sm mt-1">Sistema de Gestão de Chamados</p>
+        </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">
-              Email
-            </label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Email</label>
             <input
               type="email"
               value={email}
@@ -56,9 +54,7 @@ function Login() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">
-              Senha
-            </label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Senha</label>
             <input
               type="password"
               value={senha}
@@ -80,7 +76,18 @@ function Login() {
           >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
+
           <p className="text-center text-sm text-gray-500 mt-2">
+            <button
+              type="button"
+              onClick={() => navigate('/esqueci-senha')}
+              className="text-gray-400 hover:underline text-xs"
+            >
+              Esqueci minha senha
+            </button>
+          </p>
+
+          <p className="text-center text-sm text-gray-500">
             Não tem conta?{' '}
             <button
               type="button"

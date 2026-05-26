@@ -12,6 +12,7 @@ function DetalhesChamado() {
   const [assumindo, setAssumindo] = useState(false);
   const [resolvendo, setResolvendo] = useState(false);
   const [descricaoResolucao, setDescricaoResolucao] = useState('');
+  const [fotoResolucao, setFotoResolucao] = useState(null);
   const carregado = useRef(false);
 
   useEffect(() => {
@@ -59,9 +60,13 @@ function DetalhesChamado() {
     try {
       const formData = new FormData();
       formData.append('descricao_resolucao', descricaoResolucao);
+      if (fotoResolucao) {
+        formData.append('foto_resolucao', fotoResolucao);
+      }
       await api.patch(`/chamados/${id}/resolver`, formData);
       toast.success('Chamado resolvido com sucesso!');
       setDescricaoResolucao('');
+      setFotoResolucao(null);
       carregado.current = false;
       carregarChamado();
     } catch (e) {
@@ -105,7 +110,10 @@ function DetalhesChamado() {
           <button onClick={() => navigate('/dashboard')} className="text-gray-300 hover:text-white text-sm mb-1 flex items-center gap-1">
             ← Voltar
           </button>
-          <h1 className="text-lg font-bold">Chamado #{chamado.id}</h1>
+          <div className="flex items-center gap-3">
+            <img src={require('../logo.png')} alt="Elus" className="w-7 h-7 rounded-lg" />
+            <h1 className="text-lg font-bold">Chamado #{chamado.id}</h1>
+          </div>
         </div>
         <div className="flex gap-2">
           <span className={`text-xs font-semibold px-3 py-1 rounded-full ${prioridadeConfig[chamado.prioridade]?.cor}`}>
@@ -118,8 +126,6 @@ function DetalhesChamado() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
-
-        {/* Detalhes */}
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="text-xl font-bold text-[#1a1a2e] mb-4">{chamado.titulo}</h2>
           <div className="grid grid-cols-2 gap-4 text-sm">
@@ -150,7 +156,6 @@ function DetalhesChamado() {
           )}
         </div>
 
-        {/* Assumir */}
         {chamado.status === 'aberto' && (
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h3 className="font-bold text-[#1a1a2e] mb-3">Assumir Chamado</h3>
@@ -167,7 +172,6 @@ function DetalhesChamado() {
           </div>
         )}
 
-        {/* Resolver */}
         {chamado.status === 'em_andamento' && (
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h3 className="font-bold text-[#1a1a2e] mb-3">Resolver Chamado</h3>
@@ -178,6 +182,20 @@ function DetalhesChamado() {
               className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e] resize-none mb-3"
               placeholder="Descreva como o problema foi resolvido..."
             />
+            <div className="mb-3">
+              <label className="block text-sm font-semibold text-gray-700 mb-1">
+                Foto da resolução (opcional)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setFotoResolucao(e.target.files[0])}
+                className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#1a1a2e] file:text-white hover:file:bg-[#2a2a4e]"
+              />
+              {fotoResolucao && (
+                <p className="text-xs text-green-600 mt-1">✅ {fotoResolucao.name}</p>
+              )}
+            </div>
             <button
               onClick={resolverChamado}
               disabled={resolvendo}
@@ -188,7 +206,6 @@ function DetalhesChamado() {
           </div>
         )}
 
-        {/* Timeline */}
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h3 className="font-bold text-[#1a1a2e] mb-4">Timeline</h3>
           {timeline.length === 0 ? (

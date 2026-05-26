@@ -82,7 +82,10 @@ function Ambientes() {
           <button onClick={() => navigate('/dashboard')} className="text-gray-300 hover:text-white text-sm mb-1 flex items-center gap-1">
             ← Voltar
           </button>
-          <h1 className="text-lg font-bold">Gestão de Ambientes</h1>
+          <div className="flex items-center gap-3">
+            <img src={require('../logo.png')} alt="Elus" className="w-7 h-7 rounded-lg" />
+            <h1 className="text-lg font-bold">Gestão de Ambientes</h1>
+          </div>
         </div>
         <button
           onClick={() => setMostrarForm(!mostrarForm)}

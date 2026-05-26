@@ -116,3 +116,67 @@ def login(
 @router.get("/me")
 def me():
     return {"mensagem": "Use o token para acessar este endpoint"}
+
+class SolicitarResetRequest(BaseModel):
+    email: str
+
+
+class ResetSenhaRequest(BaseModel):
+    token: str
+    nova_senha: str
+
+
+@router.post("/solicitar-reset")
+def solicitar_reset(dados: SolicitarResetRequest, db: Session = Depends(get_db)):
+    usuario = db.query(Usuario).filter(Usuario.email == dados.email).first()
+    if not usuario:
+        return {"mensagem": "Se o e-mail existir, você receberá as instruções."}
+
+    token = Usuario.gerar_token()
+    usuario.token_confirmacao = token
+    db.commit()
+
+    try:
+        from app.services.email_service import enviar_email
+        from app.config import settings
+        link = f"{settings.frontend_url}/redefinir-senha/{token}"
+        html = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto;">
+            <div style="background-color: #1a1a2e; padding: 24px; border-radius: 12px 12px 0 0; text-align: center;">
+                <h1 style="color: white; margin: 0; font-size: 22px;">Elus Facilities</h1>
+            </div>
+            <div style="background: #f9f9f9; padding: 32px; border-radius: 0 0 12px 12px;">
+                <h2 style="color: #1a1a2e;">Redefinição de senha</h2>
+                <p style="color: #555;">Clique no botão abaixo para redefinir sua senha.</p>
+                <div style="text-align: center; margin: 32px 0;">
+                    <a href="{link}"
+                       style="background-color: #1a1a2e; color: white; padding: 14px 32px;
+                              border-radius: 8px; text-decoration: none; font-weight: bold;">
+                        Redefinir Senha
+                    </a>
+                </div>
+                <p style="color: #999; font-size: 12px;">Se você não solicitou isso, ignore este e-mail.</p>
+            </div>
+        </div>
+        """
+        enviar_email(dados.email, "Redefinição de senha — Elus Facilities", html)
+    except Exception as e:
+        print(f"Erro ao enviar e-mail: {e}")
+
+    return {"mensagem": "Se o e-mail existir, você receberá as instruções."}
+
+
+@router.post("/redefinir-senha")
+def redefinir_senha(dados: ResetSenhaRequest, db: Session = Depends(get_db)):
+    usuario = db.query(Usuario).filter(
+        Usuario.token_confirmacao == dados.token
+    ).first()
+
+    if not usuario:
+        raise HTTPException(status_code=400, detail="Token inválido ou expirado")
+
+    usuario.senha_hash = hash_senha(dados.nova_senha)
+    usuario.token_confirmacao = None
+    db.commit()
+
+    return {"mensagem": "Senha redefinida com sucesso!"}

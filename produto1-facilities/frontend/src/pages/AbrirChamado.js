@@ -78,8 +78,11 @@ function AbrirChamado() {
         <p className="text-gray-500 text-sm">SLA: {sucesso.sla_horas}h</p>
         <p className="text-gray-500 text-sm mt-1">{sucesso.mensagem}</p>
         <button
-          onClick={() => { setSucesso(null); setForm({ titulo: '', descricao: '', categoria: 'outro', prioridade: 'media', nome_solicitante: '', email_solicitante: '' }); }}
-          className="mt-6 w-full bg-[#1a1a2e] text-white py-3 rounded-lg font-semibold text-sm hover:bg-[#2a2a4e] transition"
+          onClick={() => {
+            setSucesso(null);
+            setForm({ titulo: '', descricao: '', categoria: 'outro', prioridade: 'media', nome_solicitante: '', email_solicitante: '' });
+          }}
+          className="mt-6 w-full bg-[#1a1a2e] text-white py-4 rounded-xl font-semibold text-base hover:bg-[#2a2a4e] transition"
         >
           Abrir Novo Chamado
         </button>
@@ -88,16 +91,25 @@ function AbrirChamado() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-8">
-      <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-lg">
-        <h1 className="text-2xl font-bold text-[#1a1a2e] mb-2">Abrir Chamado</h1>
+    <div className="min-h-screen bg-gray-100 px-4 py-6">
+      {/* Header mobile */}
+      <div className="flex items-center gap-3 mb-6">
+        <img src={require('../logo.png')} alt="Elus" className="w-10 h-10 rounded-xl" />
+        <div>
+          <h1 className="text-lg font-bold text-[#1a1a2e]">Abrir Chamado</h1>
+          <p className="text-xs text-gray-500">Grupo Elus Facilities</p>
+        </div>
+      </div>
 
-        {ambiente && (
-          <div className="bg-blue-50 text-blue-700 rounded-lg px-4 py-2 text-sm mb-5">
-            📍 {ambiente.nome} — {ambiente.localizacao}
-          </div>
-        )}
+      {ambiente && (
+        <div className="bg-blue-50 text-blue-700 rounded-xl px-4 py-3 text-sm mb-5 flex items-center gap-2">
+          <span>📍</span>
+          <span className="font-semibold">{ambiente.nome}</span>
+          <span className="text-blue-500">— {ambiente.localizacao}</span>
+        </div>
+      )}
 
+      <div className="bg-white rounded-2xl shadow-sm p-5">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1">Seu nome *</label>
@@ -105,7 +117,7 @@ function AbrirChamado() {
               name="nome_solicitante"
               value={form.nome_solicitante}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
               placeholder="João Silva"
               required
             />
@@ -118,7 +130,7 @@ function AbrirChamado() {
               value={form.email_solicitante}
               onChange={handleChange}
               type="email"
-              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
               placeholder="joao@empresa.com"
             />
           </div>
@@ -129,7 +141,7 @@ function AbrirChamado() {
               name="titulo"
               value={form.titulo}
               onChange={handleChange}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
               placeholder="Ex: Ar-condicionado não funciona"
               required
             />
@@ -142,44 +154,42 @@ function AbrirChamado() {
               value={form.descricao}
               onChange={handleChange}
               rows={3}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e] resize-none"
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e] resize-none"
               placeholder="Descreva o problema com mais detalhes..."
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Categoria</label>
-              <select
-                name="categoria"
-                value={form.categoria}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
-              >
-                <option value="eletrica">Elétrica</option>
-                <option value="hidraulica">Hidráulica</option>
-                <option value="climatizacao">Climatização</option>
-                <option value="mobiliario">Mobiliário</option>
-                <option value="estrutural">Estrutural</option>
-                <option value="seguranca">Segurança</option>
-                <option value="outro">Outro</option>
-              </select>
-            </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Categoria</label>
+            <select
+              name="categoria"
+              value={form.categoria}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+            >
+              <option value="eletrica">Elétrica</option>
+              <option value="hidraulica">Hidráulica</option>
+              <option value="climatizacao">Climatização</option>
+              <option value="mobiliario">Mobiliário</option>
+              <option value="estrutural">Estrutural</option>
+              <option value="seguranca">Segurança</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
 
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Prioridade</label>
-              <select
-                name="prioridade"
-                value={form.prioridade}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
-              >
-                <option value="baixa">Baixa (72h)</option>
-                <option value="media">Média (24h)</option>
-                <option value="alta">Alta (8h)</option>
-                <option value="critica">Crítica (2h)</option>
-              </select>
-            </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Prioridade</label>
+            <select
+              name="prioridade"
+              value={form.prioridade}
+              onChange={handleChange}
+              className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+            >
+              <option value="baixa">Baixa (72h)</option>
+              <option value="media">Média (24h)</option>
+              <option value="alta">Alta (8h)</option>
+              <option value="critica">Crítica (2h)</option>
+            </select>
           </div>
 
           {erro && <p className="text-red-500 text-sm text-center">{erro}</p>}
@@ -187,11 +197,12 @@ function AbrirChamado() {
           <button
             type="submit"
             disabled={enviando}
-            className="w-full bg-[#1a1a2e] text-white py-3 rounded-lg font-semibold text-sm hover:bg-[#2a2a4e] transition disabled:opacity-60"
+            className="w-full bg-[#1a1a2e] text-white py-4 rounded-xl font-semibold text-base hover:bg-[#2a2a4e] transition disabled:opacity-60"
           >
             {enviando ? 'Enviando...' : 'Abrir Chamado'}
           </button>
-          <p className="text-center text-sm text-gray-500 mt-2">
+
+          <p className="text-center text-sm text-gray-500">
             Primeira vez aqui?{' '}
             <button
               type="button"

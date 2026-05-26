@@ -15,12 +15,11 @@ import shutil, os
 
 router = APIRouter(prefix="/chamados", tags=["Chamados"])
 
-# Transições válidas de status
 TRANSICOES_VALIDAS = {
     StatusChamado.aberto:       [StatusChamado.em_andamento, StatusChamado.cancelado],
     StatusChamado.em_andamento: [StatusChamado.aguardando, StatusChamado.resolvido, StatusChamado.cancelado],
     StatusChamado.aguardando:   [StatusChamado.em_andamento, StatusChamado.cancelado],
-    StatusChamado.resolvido:    [StatusChamado.aberto],  # reabertura
+    StatusChamado.resolvido:    [StatusChamado.aberto],
     StatusChamado.cancelado:    []
 }
 
@@ -37,19 +36,16 @@ def validar_transicao(status_atual: StatusChamado, novo_status: StatusChamado):
 
 @router.post("/")
 async def abrir_chamado(
-    qr_id: str            = Form(...),
-    titulo: str           = Form(...),
-    descricao: str        = Form(""),
-    categoria: str        = Form("outro"),
-    prioridade: str       = Form("media"),
-    nome_solicitante: str = Form(...),
+    qr_id: str             = Form(...),
+    titulo: str            = Form(...),
+    descricao: str         = Form(""),
+    categoria: str         = Form("outro"),
+    prioridade: str        = Form("media"),
+    nome_solicitante: str  = Form(...),
     email_solicitante: str = Form(""),
-    foto: UploadFile      = File(None),
-    db: Session           = Depends(get_db)
+    foto: UploadFile       = File(None),
+    db: Session            = Depends(get_db)
 ):
-    """
-    Endpoint público — qualquer pessoa com o QR Code pode abrir chamado.
-    """
     ambiente = db.query(Ambiente).filter(
         Ambiente.qr_code_id == qr_id,
         Ambiente.ativo == True
@@ -94,6 +90,19 @@ async def abrir_chamado(
         descricao=f"Chamado aberto por {nome_solicitante} via QR Code do ambiente '{ambiente.nome}'"
     )
     enviar_alerta(chamado, ambiente.nome)
+
+    if chamado.email_solicitante:
+        try:
+            from app.services.email_service import enviar_email_chamado_aberto
+            enviar_email_chamado_aberto(
+                email=chamado.email_solicitante,
+                nome=chamado.nome_solicitante,
+                numero=chamado.id,
+                titulo=chamado.titulo,
+                sla_horas=chamado.sla_horas
+            )
+        except Exception as e:
+            print(f"Erro ao enviar e-mail: {e}")
 
     return {
         "numero_chamado": chamado.id,
