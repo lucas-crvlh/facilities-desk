@@ -91,12 +91,20 @@ function Dashboard() {
         <div className="bg-white rounded-xl shadow-sm p-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-bold text-[#1a1a2e]">Chamados Recentes</h2>
-            <button
-              onClick={carregarDados}
-              className="text-sm text-blue-600 hover:underline"
-            >
-              Atualizar
-            </button>
+            <div className="flex gap-3">
+  <button
+    onClick={() => navigate('/ambientes')}
+    className="text-sm bg-[#1a1a2e] text-white px-3 py-1.5 rounded-lg hover:bg-[#2a2a4e] transition"
+  >
+    Ambientes
+  </button>
+  <button
+    onClick={carregarDados}
+    className="text-sm text-blue-600 hover:underline"
+  >
+    Atualizar
+  </button>
+</div>
           </div>
 
           {chamados.length === 0 ? (

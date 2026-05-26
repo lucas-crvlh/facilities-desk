@@ -5,6 +5,7 @@ import ConfirmarEmail from './pages/ConfirmarEmail';
 import Dashboard from './pages/Dashboard';
 import AbrirChamado from './pages/AbrirChamado';
 import DetalhesChamado from './pages/DetalhesChamado';
+import Ambientes from './pages/Ambientes';
 import PrivateRoute from './components/PrivateRoute';
 
 function App() {
@@ -29,6 +30,14 @@ function App() {
           element={
             <PrivateRoute>
               <DetalhesChamado />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/ambientes"
+          element={
+            <PrivateRoute>
+              <Ambientes />
             </PrivateRoute>
           }
         />
