@@ -10,16 +10,20 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [filtroStatus, setFiltroStatus] = useState('todos');
   const [filtroPrioridade, setFiltroPrioridade] = useState('todas');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => { carregarDados(); }, []);
 
-  const carregarDados = async () => {
+  const carregarDados = async (pagina = 1) => {
     try {
       const [resChamados, resAmbientes] = await Promise.all([
-        api.get('/chamados/'),
+        api.get(`/chamados/?page=${pagina}&size=10`),
         api.get('/ambientes/'),
       ]);
-      setChamados(resChamados.data);
+      setChamados(resChamados.data.items);
+      setTotalPages(resChamados.data.pages);
+      setCurrentPage(pagina);
       setAmbientes(resAmbientes.data);
     } catch (err) {
       console.error(err);
@@ -141,18 +145,18 @@ function Dashboard() {
                 <option value="baixa">Baixa</option>
               </select>
               <button
-  onClick={() => navigate('/relatorios')}
-  className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-blue-700 transition"
->
-  Relatórios
-</button>
+                onClick={() => navigate('/relatorios')}
+                className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-blue-700 transition"
+              >
+                Relatórios
+              </button>
               <button
                 onClick={() => navigate('/ambientes')}
                 className="bg-[#1a1a2e] text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-[#2a2a4e] transition"
               >
                 Ambientes
               </button>
-              <button onClick={carregarDados} className="text-sm text-blue-600 hover:underline">
+              <button onClick={() => carregarDados(currentPage)} className="text-sm text-blue-600 hover:underline">
                 Atualizar
               </button>
             </div>
@@ -189,6 +193,28 @@ function Dashboard() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center gap-3 mt-4 pt-4 border-t border-gray-100">
+              <button
+                onClick={() => carregarDados(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg disabled:opacity-40 hover:bg-gray-50"
+              >
+                ← Anterior
+              </button>
+              <span className="text-sm text-gray-500">
+                Página {currentPage} de {totalPages}
+              </span>
+              <button
+                onClick={() => carregarDados(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg disabled:opacity-40 hover:bg-gray-50"
+              >
+                Próxima →
+              </button>
             </div>
           )}
         </div>

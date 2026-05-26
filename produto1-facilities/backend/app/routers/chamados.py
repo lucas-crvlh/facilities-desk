@@ -237,10 +237,12 @@ def ver_timeline(
     )
 
 
-@router.get("/", response_model=list[ChamadoResponse])
+@router.get("/", response_model=dict)
 def listar_chamados(
     status: str = None,
     prioridade: str = None,
+    page: int = 1,
+    size: int = 20,
     current_user: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -252,4 +254,15 @@ def listar_chamados(
     if prioridade:
         query = query.filter(Chamado.prioridade == prioridade)
 
-    return query.order_by(Chamado.aberto_em.desc()).all()
+    total = query.count()
+    items = query.order_by(Chamado.aberto_em.desc()) \
+                 .offset((page - 1) * size) \
+                 .limit(size) \
+                 .all()
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "pages": max(1, -(-total // size))
+    }
