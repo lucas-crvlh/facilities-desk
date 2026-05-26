@@ -11,7 +11,7 @@ def gerar_qr_code(qr_id: str, nome_ambiente: str) -> str:
     """
     # URL que o QR Code vai abrir no celular
     # Em produção: trocar pelo domínio real
-    url = f"http://localhost:3000/chamado/{qr_id}"
+    url = f"http://192.168.0.162:3001/chamado/{qr_id}"
 
     qr = qrcode.QRCode(
         version=1,
