@@ -9,11 +9,20 @@ import AbrirChamado from './pages/AbrirChamado';
 import DetalhesChamado from './pages/DetalhesChamado';
 import Ambientes from './pages/Ambientes';
 import PrivateRoute from './components/PrivateRoute';
+import Relatorios from './pages/Relatorios';
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route
+  path="/relatorios"
+  element={
+    <PrivateRoute>
+      <Relatorios />
+    </PrivateRoute>
+  }
+/>
         <Route path="/login" element={<Login />} />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/cadastro/:qr_id" element={<Cadastro />} />

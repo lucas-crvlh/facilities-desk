@@ -141,6 +141,12 @@ function Dashboard() {
                 <option value="baixa">Baixa</option>
               </select>
               <button
+  onClick={() => navigate('/relatorios')}
+  className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-blue-700 transition"
+>
+  Relatórios
+</button>
+              <button
                 onClick={() => navigate('/ambientes')}
                 className="bg-[#1a1a2e] text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-[#2a2a4e] transition"
               >
