@@ -11,6 +11,11 @@ from app.services.sla_service import calcular_vencimento
 from app.services.notificacao import enviar_alerta
 from app.core.deps import get_current_user
 from app.models.usuario import Usuario, RoleUsuario
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from fastapi import Request
+
+limiter = Limiter(key_func=get_remote_address)
 import shutil, os
 
 router = APIRouter(prefix="/chamados", tags=["Chamados"])
@@ -35,7 +40,9 @@ def validar_transicao(status_atual: StatusChamado, novo_status: StatusChamado):
 
 
 @router.post("/")
+@limiter.limit("5/minute")
 async def abrir_chamado(
+    request: Request,
     qr_id: str             = Form(...),
     titulo: str            = Form(...),
     descricao: str         = Form(""),

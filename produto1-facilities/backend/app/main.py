@@ -1,7 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 from app.database import Base, engine, SessionLocal
 from app.models import Tenant, Usuario, Ambiente, Chamado, AuditoriaChamado, ChecklistItem
@@ -11,6 +14,7 @@ from app.services.sla_service import verificar_slas_vencidos
 Base.metadata.create_all(bind=engine)
 
 scheduler = AsyncIOScheduler()
+limiter = Limiter(key_func=get_remote_address)
 
 
 @asynccontextmanager
@@ -36,7 +40,9 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS — permite o frontend React acessar a API
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -45,7 +51,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Rotas versionadas
 app.include_router(auth.router,      prefix="/api/v1")
 app.include_router(tenants.router,   prefix="/api/v1")
 app.include_router(ambientes.router, prefix="/api/v1")
