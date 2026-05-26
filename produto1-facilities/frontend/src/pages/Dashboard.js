@@ -8,6 +8,8 @@ function Dashboard() {
   const [chamados, setChamados] = useState([]);
   const [ambientes, setAmbientes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filtroStatus, setFiltroStatus] = useState('todos');
+  const [filtroPrioridade, setFiltroPrioridade] = useState('todas');
 
   useEffect(() => { carregarDados(); }, []);
 
@@ -33,19 +35,27 @@ function Dashboard() {
   };
 
   const statusConfig = {
-    aberto:       { cor: 'bg-red-100 text-red-700',    label: 'Aberto' },
+    aberto:       { cor: 'bg-red-100 text-red-700',       label: 'Aberto' },
     em_andamento: { cor: 'bg-orange-100 text-orange-700', label: 'Em Andamento' },
     aguardando:   { cor: 'bg-yellow-100 text-yellow-700', label: 'Aguardando' },
-    resolvido:    { cor: 'bg-green-100 text-green-700',  label: 'Resolvido' },
-    cancelado:    { cor: 'bg-gray-100 text-gray-600',   label: 'Cancelado' },
+    resolvido:    { cor: 'bg-green-100 text-green-700',   label: 'Resolvido' },
+    cancelado:    { cor: 'bg-gray-100 text-gray-600',     label: 'Cancelado' },
   };
 
   const prioridadeConfig = {
-    critica: { cor: 'bg-red-100 text-red-700',    label: 'Crítica' },
+    critica: { cor: 'bg-red-100 text-red-700',       label: 'Crítica' },
     alta:    { cor: 'bg-orange-100 text-orange-700', label: 'Alta' },
     media:   { cor: 'bg-yellow-100 text-yellow-700', label: 'Média' },
-    baixa:   { cor: 'bg-green-100 text-green-700',  label: 'Baixa' },
+    baixa:   { cor: 'bg-green-100 text-green-700',   label: 'Baixa' },
   };
+
+  const chamadosFiltrados = chamados.filter(c => {
+    const passaStatus = filtroStatus === 'todos' || c.status === filtroStatus;
+    const passaPrioridade = filtroPrioridade === 'todas' || c.prioridade === filtroPrioridade;
+    return passaStatus && passaPrioridade;
+  });
+
+  const slaVencidos = chamados.filter(c => c.sla_vencido).length;
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
@@ -72,15 +82,33 @@ function Dashboard() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 py-6">
+
+        {/* Alerta SLA */}
+        {slaVencidos > 0 && (
+          <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 mb-4 flex justify-between items-center">
+            <span className="font-semibold">⚠️ {slaVencidos} chamado(s) com SLA vencido</span>
+            <button
+              onClick={() => setFiltroStatus('aberto')}
+              className="text-sm underline"
+            >
+              Ver agora
+            </button>
+          </div>
+        )}
+
         {/* Cards de resumo */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           {[
-            { label: 'Total de Chamados', valor: chamados.length },
-            { label: 'Abertos', valor: chamados.filter(c => c.status === 'aberto').length },
-            { label: 'Em Andamento', valor: chamados.filter(c => c.status === 'em_andamento').length },
-            { label: 'Ambientes', valor: ambientes.length },
+            { label: 'Total', valor: chamados.length, onClick: () => setFiltroStatus('todos') },
+            { label: 'Abertos', valor: chamados.filter(c => c.status === 'aberto').length, onClick: () => setFiltroStatus('aberto') },
+            { label: 'Em Andamento', valor: chamados.filter(c => c.status === 'em_andamento').length, onClick: () => setFiltroStatus('em_andamento') },
+            { label: 'Ambientes', valor: ambientes.length, onClick: () => navigate('/ambientes') },
           ].map((card) => (
-            <div key={card.label} className="bg-white rounded-xl shadow-sm p-4 text-center">
+            <div
+              key={card.label}
+              onClick={card.onClick}
+              className="bg-white rounded-xl shadow-sm p-4 text-center cursor-pointer hover:shadow-md transition"
+            >
               <p className="text-3xl font-bold text-[#1a1a2e]">{card.valor}</p>
               <p className="text-gray-500 text-sm mt-1">{card.label}</p>
             </div>
@@ -89,29 +117,54 @@ function Dashboard() {
 
         {/* Lista de chamados */}
         <div className="bg-white rounded-xl shadow-sm p-6">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-bold text-[#1a1a2e]">Chamados Recentes</h2>
-            <div className="flex gap-3">
-  <button
-    onClick={() => navigate('/ambientes')}
-    className="text-sm bg-[#1a1a2e] text-white px-3 py-1.5 rounded-lg hover:bg-[#2a2a4e] transition"
-  >
-    Ambientes
-  </button>
-  <button
-    onClick={carregarDados}
-    className="text-sm text-blue-600 hover:underline"
-  >
-    Atualizar
-  </button>
-</div>
+          <div className="flex flex-wrap justify-between items-center mb-4 gap-3">
+            <h2 className="text-lg font-bold text-[#1a1a2e]">
+              Chamados ({chamadosFiltrados.length})
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              <select
+                value={filtroStatus}
+                onChange={(e) => setFiltroStatus(e.target.value)}
+                className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none"
+              >
+                <option value="todos">Todos os status</option>
+                <option value="aberto">Aberto</option>
+                <option value="em_andamento">Em Andamento</option>
+                <option value="aguardando">Aguardando</option>
+                <option value="resolvido">Resolvido</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+              <select
+                value={filtroPrioridade}
+                onChange={(e) => setFiltroPrioridade(e.target.value)}
+                className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none"
+              >
+                <option value="todas">Todas as prioridades</option>
+                <option value="critica">Crítica</option>
+                <option value="alta">Alta</option>
+                <option value="media">Média</option>
+                <option value="baixa">Baixa</option>
+              </select>
+              <button
+                onClick={() => navigate('/ambientes')}
+                className="bg-[#1a1a2e] text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-[#2a2a4e] transition"
+              >
+                Ambientes
+              </button>
+              <button
+                onClick={carregarDados}
+                className="text-sm text-blue-600 hover:underline"
+              >
+                Atualizar
+              </button>
+            </div>
           </div>
 
-          {chamados.length === 0 ? (
+          {chamadosFiltrados.length === 0 ? (
             <p className="text-center text-gray-400 py-8">Nenhum chamado encontrado.</p>
           ) : (
             <div className="space-y-3">
-              {chamados.map((c) => (
+              {chamadosFiltrados.map((c) => (
                 <div
                   key={c.id}
                   onClick={() => navigate(`/chamados/${c.id}`)}
