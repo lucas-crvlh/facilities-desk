@@ -1,7 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
+import Cadastro from './pages/Cadastro';
+import ConfirmarEmail from './pages/ConfirmarEmail';
 import Dashboard from './pages/Dashboard';
 import AbrirChamado from './pages/AbrirChamado';
+import DetalhesChamado from './pages/DetalhesChamado';
 import PrivateRoute from './components/PrivateRoute';
 
 function App() {
@@ -9,12 +12,23 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/cadastro/:qr_id" element={<Cadastro />} />
+        <Route path="/confirmar-email/:token" element={<ConfirmarEmail />} />
         <Route path="/chamado/:qr_id" element={<AbrirChamado />} />
         <Route
           path="/dashboard"
           element={
             <PrivateRoute>
               <Dashboard />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/chamados/:id"
+          element={
+            <PrivateRoute>
+              <DetalhesChamado />
             </PrivateRoute>
           }
         />

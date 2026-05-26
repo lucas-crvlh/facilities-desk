@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/api';
 
 function AbrirChamado() {
+  const navigate = useNavigate();
   const { qr_id } = useParams();
   const [ambiente, setAmbiente] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,9 +20,7 @@ function AbrirChamado() {
     email_solicitante: '',
   });
 
-  useEffect(() => {
-    carregarAmbiente();
-  }, [qr_id]);
+  useEffect(() => { carregarAmbiente(); }, [qr_id]);
 
   const carregarAmbiente = async () => {
     try {
@@ -42,12 +41,10 @@ function AbrirChamado() {
     e.preventDefault();
     setEnviando(true);
     setErro('');
-
     try {
       const formData = new FormData();
       formData.append('qr_id', qr_id);
       Object.entries(form).forEach(([k, v]) => formData.append(k, v));
-
       const res = await api.post('/chamados/', formData);
       setSucesso(res.data);
     } catch {
@@ -57,83 +54,108 @@ function AbrirChamado() {
     }
   };
 
-  if (loading) return <div style={styles.loading}>Carregando...</div>;
-  if (erro && !ambiente) return <div style={styles.erro}>{erro}</div>;
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <p className="text-gray-500">Carregando...</p>
+    </div>
+  );
+
+  if (erro && !ambiente) return (
+    <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="bg-white rounded-2xl shadow p-8 text-center max-w-sm w-full">
+        <p className="text-4xl mb-4">❌</p>
+        <p className="text-red-600 font-semibold">{erro}</p>
+      </div>
+    </div>
+  );
 
   if (sucesso) return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <div style={styles.sucessoIcon}>✅</div>
-        <h2 style={styles.sucessoTitulo}>Chamado Aberto!</h2>
-        <p style={styles.sucessoNumero}>Número: #{sucesso.numero_chamado}</p>
-        <p style={styles.sucessoInfo}>SLA: {sucesso.sla_horas}h</p>
-        <p style={styles.sucessoInfo}>{sucesso.mensagem}</p>
+    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
+      <div className="bg-white rounded-2xl shadow-lg p-8 text-center max-w-sm w-full">
+        <p className="text-6xl mb-4">✅</p>
+        <h2 className="text-2xl font-bold text-[#1a1a2e] mb-2">Chamado Aberto!</h2>
+        <p className="text-3xl font-bold text-green-600 mb-1">#{sucesso.numero_chamado}</p>
+        <p className="text-gray-500 text-sm">SLA: {sucesso.sla_horas}h</p>
+        <p className="text-gray-500 text-sm mt-1">{sucesso.mensagem}</p>
+        <button
+          onClick={() => { setSucesso(null); setForm({ titulo: '', descricao: '', categoria: 'outro', prioridade: 'media', nome_solicitante: '', email_solicitante: '' }); }}
+          className="mt-6 w-full bg-[#1a1a2e] text-white py-3 rounded-lg font-semibold text-sm hover:bg-[#2a2a4e] transition"
+        >
+          Abrir Novo Chamado
+        </button>
       </div>
     </div>
   );
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h1 style={styles.titulo}>Abrir Chamado</h1>
+    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-8">
+      <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-lg">
+        <h1 className="text-2xl font-bold text-[#1a1a2e] mb-2">Abrir Chamado</h1>
+
         {ambiente && (
-          <div style={styles.ambienteTag}>
+          <div className="bg-blue-50 text-blue-700 rounded-lg px-4 py-2 text-sm mb-5">
             📍 {ambiente.nome} — {ambiente.localizacao}
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
-          <div style={styles.campo}>
-            <label style={styles.label}>Seu nome *</label>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Seu nome *</label>
             <input
               name="nome_solicitante"
               value={form.nome_solicitante}
               onChange={handleChange}
-              style={styles.input}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
               placeholder="João Silva"
               required
             />
           </div>
 
-          <div style={styles.campo}>
-            <label style={styles.label}>Email (opcional)</label>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Email (opcional)</label>
             <input
               name="email_solicitante"
               value={form.email_solicitante}
               onChange={handleChange}
-              style={styles.input}
-              placeholder="joao@empresa.com"
               type="email"
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+              placeholder="joao@empresa.com"
             />
           </div>
 
-          <div style={styles.campo}>
-            <label style={styles.label}>Título do problema *</label>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Título do problema *</label>
             <input
               name="titulo"
               value={form.titulo}
               onChange={handleChange}
-              style={styles.input}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
               placeholder="Ex: Ar-condicionado não funciona"
               required
             />
           </div>
 
-          <div style={styles.campo}>
-            <label style={styles.label}>Descrição</label>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Descrição</label>
             <textarea
               name="descricao"
               value={form.descricao}
               onChange={handleChange}
-              style={{ ...styles.input, height: '80px', resize: 'vertical' }}
+              rows={3}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e] resize-none"
               placeholder="Descreva o problema com mais detalhes..."
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div style={styles.campo}>
-              <label style={styles.label}>Categoria</label>
-              <select name="categoria" value={form.categoria} onChange={handleChange} style={styles.input}>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">Categoria</label>
+              <select
+                name="categoria"
+                value={form.categoria}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+              >
                 <option value="eletrica">Elétrica</option>
                 <option value="hidraulica">Hidráulica</option>
                 <option value="climatizacao">Climatização</option>
@@ -144,9 +166,14 @@ function AbrirChamado() {
               </select>
             </div>
 
-            <div style={styles.campo}>
-              <label style={styles.label}>Prioridade</label>
-              <select name="prioridade" value={form.prioridade} onChange={handleChange} style={styles.input}>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">Prioridade</label>
+              <select
+                name="prioridade"
+                value={form.prioridade}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+              >
                 <option value="baixa">Baixa (72h)</option>
                 <option value="media">Média (24h)</option>
                 <option value="alta">Alta (8h)</option>
@@ -155,50 +182,29 @@ function AbrirChamado() {
             </div>
           </div>
 
-          {erro && <p style={styles.erroTexto}>{erro}</p>}
+          {erro && <p className="text-red-500 text-sm text-center">{erro}</p>}
 
-          <button type="submit" style={styles.botao} disabled={enviando}>
+          <button
+            type="submit"
+            disabled={enviando}
+            className="w-full bg-[#1a1a2e] text-white py-3 rounded-lg font-semibold text-sm hover:bg-[#2a2a4e] transition disabled:opacity-60"
+          >
             {enviando ? 'Enviando...' : 'Abrir Chamado'}
           </button>
+          <p className="text-center text-sm text-gray-500 mt-2">
+            Primeira vez aqui?{' '}
+            <button
+              type="button"
+              onClick={() => navigate(`/cadastro/${qr_id}`)}
+              className="text-[#1a1a2e] font-semibold hover:underline"
+            >
+              Criar conta
+            </button>
+          </p>
         </form>
       </div>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    minHeight: '100vh', backgroundColor: '#f0f2f5',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    padding: '20px',
-  },
-  loading: { textAlign: 'center', padding: '40px', fontSize: '18px' },
-  erro: { textAlign: 'center', padding: '40px', color: '#e53e3e', fontSize: '18px' },
-  card: {
-    backgroundColor: '#fff', padding: '32px', borderRadius: '12px',
-    boxShadow: '0 4px 20px rgba(0,0,0,0.1)', width: '100%', maxWidth: '480px',
-  },
-  titulo: { fontSize: '22px', color: '#1a1a2e', marginTop: 0, marginBottom: '12px' },
-  ambienteTag: {
-    backgroundColor: '#ebf8ff', color: '#2b6cb0', padding: '8px 12px',
-    borderRadius: '8px', fontSize: '13px', marginBottom: '20px',
-  },
-  campo: { marginBottom: '14px' },
-  label: { display: 'block', marginBottom: '6px', fontWeight: '600', color: '#333', fontSize: '13px' },
-  input: {
-    width: '100%', padding: '10px 12px', borderRadius: '8px',
-    border: '1px solid #ddd', fontSize: '14px', boxSizing: 'border-box',
-  },
-  botao: {
-    width: '100%', padding: '12px', backgroundColor: '#1a1a2e',
-    color: '#fff', border: 'none', borderRadius: '8px',
-    fontSize: '16px', fontWeight: '600', cursor: 'pointer', marginTop: '8px',
-  },
-  erroTexto: { color: '#e53e3e', fontSize: '13px', textAlign: 'center' },
-  sucessoIcon: { fontSize: '48px', textAlign: 'center', marginBottom: '16px' },
-  sucessoTitulo: { textAlign: 'center', color: '#1a1a2e', marginBottom: '8px' },
-  sucessoNumero: { textAlign: 'center', fontSize: '20px', fontWeight: '700', color: '#38a169' },
-  sucessoInfo: { textAlign: 'center', color: '#666', margin: '4px 0' },
-};
 
 export default AbrirChamado;

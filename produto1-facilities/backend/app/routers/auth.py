@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from app.database import get_db
 from app.models.usuario import Usuario, RoleUsuario
 from app.core.security import hash_senha, verificar_senha, criar_access_token
+from app.services.email_service import enviar_email_confirmacao
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -14,7 +15,7 @@ class UsuarioCreate(BaseModel):
     email: str
     senha: str
     role: RoleUsuario = RoleUsuario.tecnico
-    tenant_id: int
+    tenant_id: int = 1
 
 
 class TokenResponse(BaseModel):
@@ -29,24 +30,48 @@ def registrar_usuario(dados: UsuarioCreate, db: Session = Depends(get_db)):
     if existente:
         raise HTTPException(status_code=400, detail="Email já cadastrado")
 
+    token = Usuario.gerar_token()
+
     usuario = Usuario(
         tenant_id=dados.tenant_id,
         nome=dados.nome,
         email=dados.email,
         senha_hash=hash_senha(dados.senha),
-        role=dados.role
+        role=dados.role,
+        email_confirmado=False,
+        token_confirmacao=token
     )
     db.add(usuario)
     db.commit()
     db.refresh(usuario)
 
+    try:
+        enviar_email_confirmacao(dados.nome, dados.email, token)
+    except Exception as e:
+        print(f"Erro ao enviar e-mail: {e}")
+
     return {
+        "mensagem": "Cadastro realizado! Verifique seu e-mail para confirmar a conta.",
         "id": usuario.id,
-        "nome": usuario.nome,
-        "email": usuario.email,
-        "role": usuario.role,
-        "tenant_id": usuario.tenant_id
+        "email": usuario.email
     }
+
+
+@router.get("/confirmar-email/{token}")
+def confirmar_email(token: str, db: Session = Depends(get_db)):
+    usuario = db.query(Usuario).filter(
+        Usuario.token_confirmacao == token
+    ).first()
+
+    if not usuario:
+        raise HTTPException(status_code=400, detail="Token inválido ou expirado")
+
+    usuario.email_confirmado = True
+    usuario.token_confirmacao = None
+    usuario.ativo = True
+    db.commit()
+
+    return {"mensagem": "E-mail confirmado com sucesso! Você já pode fazer login."}
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -67,6 +92,12 @@ def login(
     if not usuario.ativo:
         raise HTTPException(status_code=403, detail="Usuário inativo")
 
+    if not usuario.email_confirmado:
+        raise HTTPException(
+            status_code=403,
+            detail="E-mail não confirmado. Verifique sua caixa de entrada."
+        )
+
     token = criar_access_token(data={"sub": str(usuario.id)})
 
     return {
@@ -83,5 +114,5 @@ def login(
 
 
 @router.get("/me")
-def me(db: Session = Depends(get_db)):
+def me():
     return {"mensagem": "Use o token para acessar este endpoint"}

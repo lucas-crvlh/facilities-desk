@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/api';
+import logo from '../logo.png';
 
 function Login() {
   const navigate = useNavigate();
@@ -13,20 +14,17 @@ function Login() {
     e.preventDefault();
     setErro('');
     setLoading(true);
-
     try {
       const formData = new URLSearchParams();
       formData.append('username', email);
       formData.append('password', senha);
-
       const response = await api.post('/auth/login', formData, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
-
       localStorage.setItem('token', response.data.access_token);
       localStorage.setItem('usuario', JSON.stringify(response.data.usuario));
       navigate('/dashboard');
-    } catch (err) {
+    } catch {
       setErro('Email ou senha incorretos');
     } finally {
       setLoading(false);
@@ -34,112 +32,68 @@ function Login() {
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h1 style={styles.titulo}>Elus Facilities</h1>
-        <p style={styles.subtitulo}>Sistema de Gestão de Chamados</p>
+    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
+      <div className="bg-white rounded-2xl shadow-lg p-8 w-full max-w-md">
+        <div className="flex flex-col items-center mb-8">
+  <img src={logo} alt="Elus" className="w-20 h-20 rounded-2xl mb-4" />
+  <h1 className="text-2xl font-bold text-[#1a1a2e]">Grupo Elus Facilities</h1>
+  <p className="text-gray-500 text-sm mt-1">Sistema de Gestão de Chamados</p>
+</div>
 
-        <form onSubmit={handleLogin}>
-          <div style={styles.campo}>
-            <label style={styles.label}>Email</label>
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">
+              Email
+            </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              style={styles.input}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
               placeholder="seu@email.com"
               required
             />
           </div>
 
-          <div style={styles.campo}>
-            <label style={styles.label}>Senha</label>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">
+              Senha
+            </label>
             <input
               type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              style={styles.input}
+              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
               placeholder="••••••••"
               required
             />
           </div>
 
-          {erro && <p style={styles.erro}>{erro}</p>}
+          {erro && (
+            <p className="text-red-500 text-sm text-center">{erro}</p>
+          )}
 
-          <button type="submit" style={styles.botao} disabled={loading}>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-[#1a1a2e] text-white py-3 rounded-lg font-semibold text-sm hover:bg-[#2a2a4e] transition disabled:opacity-60"
+          >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
+          <p className="text-center text-sm text-gray-500 mt-2">
+            Não tem conta?{' '}
+            <button
+              type="button"
+              onClick={() => navigate('/cadastro')}
+              className="text-[#1a1a2e] font-semibold hover:underline"
+            >
+              Criar conta
+            </button>
+          </p>
         </form>
       </div>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    minHeight: '100vh',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f0f2f5',
-  },
-  card: {
-    backgroundColor: '#fff',
-    padding: '40px',
-    borderRadius: '12px',
-    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-    width: '100%',
-    maxWidth: '400px',
-  },
-  titulo: {
-    textAlign: 'center',
-    color: '#1a1a2e',
-    marginBottom: '4px',
-    fontSize: '24px',
-  },
-  subtitulo: {
-    textAlign: 'center',
-    color: '#666',
-    marginBottom: '32px',
-    fontSize: '14px',
-  },
-  campo: {
-    marginBottom: '16px',
-  },
-  label: {
-    display: 'block',
-    marginBottom: '6px',
-    fontWeight: '600',
-    color: '#333',
-    fontSize: '14px',
-  },
-  input: {
-    width: '100%',
-    padding: '10px 14px',
-    borderRadius: '8px',
-    border: '1px solid #ddd',
-    fontSize: '14px',
-    boxSizing: 'border-box',
-    outline: 'none',
-  },
-  botao: {
-    width: '100%',
-    padding: '12px',
-    backgroundColor: '#1a1a2e',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '16px',
-    fontWeight: '600',
-    cursor: 'pointer',
-    marginTop: '8px',
-  },
-  erro: {
-    color: '#e53e3e',
-    fontSize: '14px',
-    marginBottom: '8px',
-    textAlign: 'center',
-  },
-};
 
 export default Login;
