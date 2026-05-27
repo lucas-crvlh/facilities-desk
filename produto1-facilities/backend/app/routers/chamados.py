@@ -207,6 +207,19 @@ async def resolver_chamado(
     registrar(db, chamado_id, "resolvido", f"Resolvido por {current_user.nome}: {descricao_resolucao}")
     return {"mensagem": "Chamado resolvido com evidência registrada"}
 
+@router.get("/{chamado_id}", response_model=ChamadoResponse)
+def buscar_chamado(
+    chamado_id: int,
+    current_user: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    chamado = db.query(Chamado).filter(
+        Chamado.id == chamado_id,
+        Chamado.tenant_id == current_user.tenant_id
+    ).first()
+    if not chamado:
+        raise HTTPException(status_code=404, detail="Chamado não encontrado")
+    return chamado
 
 @router.get("/{chamado_id}/timeline", response_model=TimelineResponse)
 def ver_timeline(
@@ -261,8 +274,8 @@ def listar_chamados(
                  .all()
 
     return {
-        "items": items,
-        "total": total,
-        "page": page,
-        "pages": max(1, -(-total // size))
-    }
+    "items": [ChamadoResponse.model_validate(c) for c in items],
+    "total": total,
+    "page": page,
+    "pages": max(1, -(-total // size))
+}

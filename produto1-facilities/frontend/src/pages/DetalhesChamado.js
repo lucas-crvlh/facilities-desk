@@ -13,6 +13,7 @@ function DetalhesChamado() {
   const [resolvendo, setResolvendo] = useState(false);
   const [descricaoResolucao, setDescricaoResolucao] = useState('');
   const [fotoResolucao, setFotoResolucao] = useState(null);
+  const [marcandoItem, setMarcandoItem] = useState(null);
   const carregado = useRef(false);
 
   useEffect(() => {
@@ -27,7 +28,7 @@ function DetalhesChamado() {
         api.get('/chamados/'),
         api.get(`/chamados/${id}/timeline`),
       ]);
-      const chamadoEncontrado = resChamados.data.find(c => c.id === parseInt(id));
+      const chamadoEncontrado = resChamados.data.items.find(c => c.id === parseInt(id));
       setChamado(chamadoEncontrado);
       setTimeline(resTimeline.data.timeline);
     } catch {
@@ -51,6 +52,20 @@ function DetalhesChamado() {
     }
   };
 
+  const concluirItem = async (itemId) => {
+    setMarcandoItem(itemId);
+    try {
+      await api.patch(`/chamados/${id}/checklist/${itemId}`);
+      toast.success('Item concluído!');
+      carregado.current = false;
+      carregarChamado();
+    } catch (e) {
+      toast.error('Erro ao concluir item.');
+    } finally {
+      setMarcandoItem(null);
+    }
+  };
+
   const resolverChamado = async () => {
     if (!descricaoResolucao.trim()) {
       toast.error('Informe a descrição da resolução.');
@@ -60,9 +75,7 @@ function DetalhesChamado() {
     try {
       const formData = new FormData();
       formData.append('descricao_resolucao', descricaoResolucao);
-      if (fotoResolucao) {
-        formData.append('foto_resolucao', fotoResolucao);
-      }
+      if (fotoResolucao) formData.append('foto_resolucao', fotoResolucao);
       await api.patch(`/chamados/${id}/resolver`, formData);
       toast.success('Chamado resolvido com sucesso!');
       setDescricaoResolucao('');
@@ -103,6 +116,9 @@ function DetalhesChamado() {
     </div>
   );
 
+  const checklistItems = chamado.checklist_items || [];
+  const todosConcluidos = checklistItems.length === 0 || checklistItems.every(i => i.concluido);
+
   return (
     <div className="min-h-screen bg-gray-100">
       <div className="bg-[#1a1a2e] text-white px-6 py-4 flex justify-between items-center">
@@ -126,6 +142,8 @@ function DetalhesChamado() {
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
+
+        {/* Informações do chamado */}
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="text-xl font-bold text-[#1a1a2e] mb-4">{chamado.titulo}</h2>
           <div className="grid grid-cols-2 gap-4 text-sm">
@@ -156,25 +174,56 @@ function DetalhesChamado() {
           )}
         </div>
 
+        {/* Assumir */}
         {chamado.status === 'aberto' && (
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h3 className="font-bold text-[#1a1a2e] mb-3">Assumir Chamado</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              Ao assumir, você se torna responsável por resolver este chamado.
-            </p>
-            <button
-              onClick={assumirChamado}
-              disabled={assumindo}
-              className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition disabled:opacity-60"
-            >
+            <p className="text-sm text-gray-500 mb-4">Ao assumir, você se torna responsável por resolver este chamado.</p>
+            <button onClick={assumirChamado} disabled={assumindo}
+              className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition disabled:opacity-60">
               {assumindo ? 'Assumindo...' : 'Assumir Chamado'}
             </button>
           </div>
         )}
 
+        {/* Checklist */}
+        {chamado.status === 'em_andamento' && checklistItems.length > 0 && (
+          <div className="bg-white rounded-xl shadow-sm p-6">
+            <h3 className="font-bold text-[#1a1a2e] mb-1">Checklist</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              {checklistItems.filter(i => i.concluido).length}/{checklistItems.length} itens concluídos
+            </p>
+            <div className="space-y-3">
+              {checklistItems.map(item => (
+                <div key={item.id} className="flex items-center gap-3">
+                  <button
+                    onClick={() => !item.concluido && concluirItem(item.id)}
+                    disabled={item.concluido || marcandoItem === item.id}
+                    className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition
+                      ${item.concluido
+                        ? 'bg-green-500 border-green-500 cursor-default'
+                        : 'border-gray-300 hover:border-[#1a1a2e] cursor-pointer'}`}
+                  >
+                    {item.concluido && <span className="text-white text-xs">✓</span>}
+                  </button>
+                  <span className={`text-sm ${item.concluido ? 'line-through text-gray-400' : 'text-gray-700'}`}>
+                    {item.descricao}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Resolver */}
         {chamado.status === 'em_andamento' && (
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h3 className="font-bold text-[#1a1a2e] mb-3">Resolver Chamado</h3>
+            {!todosConcluidos && (
+              <p className="text-sm text-orange-600 mb-3 bg-orange-50 px-3 py-2 rounded-lg">
+                ⚠️ Conclua todos os itens do checklist antes de resolver.
+              </p>
+            )}
             <textarea
               value={descricaoResolucao}
               onChange={(e) => setDescricaoResolucao(e.target.value)}
@@ -182,30 +231,22 @@ function DetalhesChamado() {
               className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e] resize-none mb-3"
               placeholder="Descreva como o problema foi resolvido..."
             />
-            <div className="mb-3">
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
-                Foto da resolução (opcional)
-              </label>
-              <input
-                type="file"
-                accept="image/*"
+            <div className="mb-4">
+              <label className="block text-sm font-semibold text-gray-700 mb-1">Foto da resolução (opcional)</label>
+              <input type="file" accept="image/*"
                 onChange={(e) => setFotoResolucao(e.target.files[0])}
                 className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#1a1a2e] file:text-white hover:file:bg-[#2a2a4e]"
               />
-              {fotoResolucao && (
-                <p className="text-xs text-green-600 mt-1">✅ {fotoResolucao.name}</p>
-              )}
+              {fotoResolucao && <p className="text-xs text-green-600 mt-1">✅ {fotoResolucao.name}</p>}
             </div>
-            <button
-              onClick={resolverChamado}
-              disabled={resolvendo}
-              className="bg-green-600 hover:bg-green-700 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition disabled:opacity-60"
-            >
+            <button onClick={resolverChamado} disabled={resolvendo || !todosConcluidos}
+              className="bg-green-600 hover:bg-green-700 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition disabled:opacity-60">
               {resolvendo ? 'Resolvendo...' : 'Marcar como Resolvido'}
             </button>
           </div>
         )}
 
+        {/* Timeline */}
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h3 className="font-bold text-[#1a1a2e] mb-4">Timeline</h3>
           {timeline.length === 0 ? (
@@ -221,15 +262,14 @@ function DetalhesChamado() {
                   <div className="pb-3">
                     <p className="text-sm font-semibold text-[#1a1a2e] capitalize">{evento.acao}</p>
                     <p className="text-sm text-gray-600">{evento.descricao}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      {new Date(evento.quando).toLocaleString('pt-BR')}
-                    </p>
+                    <p className="text-xs text-gray-400 mt-0.5">{new Date(evento.quando).toLocaleString('pt-BR')}</p>
                   </div>
                 </div>
               ))}
             </div>
           )}
         </div>
+
       </div>
     </div>
   );

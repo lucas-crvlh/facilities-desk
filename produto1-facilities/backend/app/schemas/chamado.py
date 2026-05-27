@@ -4,6 +4,15 @@ from typing import Optional
 from app.models.chamado import StatusChamado, PrioridadeChamado, CategoriaChamado
 
 
+class ChecklistItemResponse(BaseModel):
+    id: int
+    descricao: str
+    concluido: bool
+
+    class Config:
+        from_attributes = True
+
+
 class ChamadoResponse(BaseModel):
     id: int
     titulo: str
@@ -20,6 +29,7 @@ class ChamadoResponse(BaseModel):
     resolvido_em: Optional[datetime]
     tenant_id: int
     ambiente_id: Optional[int]
+    checklist_items: list[ChecklistItemResponse] = []
 
     class Config:
         from_attributes = True

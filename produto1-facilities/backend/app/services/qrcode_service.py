@@ -1,17 +1,13 @@
 import qrcode
 import os
 
-def gerar_qr_code(qr_id: str, nome_ambiente: str) -> str:
-    """
-    Gera a imagem PNG do QR Code para um ambiente.
-    O QR Code aponta para a URL onde o funcionário
-    vai abrir o chamado.
+import qrcode
+import os
+from app.config import settings  # já existe no projeto
 
-    Retorna o caminho do arquivo gerado.
-    """
-    # URL que o QR Code vai abrir no celular
-    # Em produção: trocar pelo domínio real
-    url = f"http://192.168.0.162:3001/chamado/{qr_id}"
+def gerar_qr_code(qr_id: str, nome_ambiente: str) -> str:
+    # URL vem do .env — sem hardcode
+    url = f"{settings.frontend_url}/chamado/{qr_id}"
 
     qr = qrcode.QRCode(
         version=1,
