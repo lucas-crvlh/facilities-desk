@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+const API_URL = `http://${window.location.hostname}:8000/api/v1`;
+
 const api = axios.create({
-  baseURL: 'http://192.168.15.16:8000/api/v1',
+  baseURL: API_URL,
 });
 
 // Injeta o token em toda requisição automaticamente

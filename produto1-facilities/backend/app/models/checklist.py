@@ -3,25 +3,27 @@ from sqlalchemy.orm import relationship
 from datetime import datetime
 from app.database import Base
 
+
 class ChecklistItem(Base):
     """
     Checklist obrigatório para fechamento do chamado.
-    Itens são criados automaticamente de acordo com a categoria.
+    - Itens de template: criado_por = "template" (gerados na triagem)
+    - Itens do técnico:  criado_por = "tecnico"  (adicionados manualmente)
     Técnico não consegue fechar sem concluir todos os itens.
     """
     __tablename__ = "checklist_items"
 
     id         = Column(Integer, primary_key=True, index=True)
     chamado_id = Column(Integer, ForeignKey("chamados.id"))
-    descricao  = Column(String)
+    descricao  = Column(String, nullable=False)
     concluido  = Column(Boolean, default=False)
+    criado_por = Column(String, default="template")  # "template" | "tecnico"
     criado_em  = Column(DateTime, default=datetime.utcnow)
+    concluido_em = Column(DateTime, nullable=True)
 
     chamado    = relationship("Chamado", back_populates="checklist_items")
 
 
-# Templates de checklist por categoria
-# Gerados automaticamente ao abrir um chamado
 CHECKLIST_TEMPLATES = {
     "eletrica": [
         "Disjuntor desligado antes da intervenção",

@@ -5,9 +5,9 @@ import logo from '../logo.png';
 
 function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
-  const [erro, setErro] = useState('');
+  const [email, setEmail]     = useState('');
+  const [senha, setSenha]     = useState('');
+  const [erro, setErro]       = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
@@ -65,9 +65,7 @@ function Login() {
             />
           </div>
 
-          {erro && (
-            <p className="text-red-500 text-sm text-center">{erro}</p>
-          )}
+          {erro && <p className="text-red-500 text-sm text-center">{erro}</p>}
 
           <button
             type="submit"
@@ -87,16 +85,7 @@ function Login() {
             </button>
           </p>
 
-          <p className="text-center text-sm text-gray-500">
-            Não tem conta?{' '}
-            <button
-              type="button"
-              onClick={() => navigate('/cadastro')}
-              className="text-[#1a1a2e] font-semibold hover:underline"
-            >
-              Criar conta
-            </button>
-          </p>
+          {/* Removido: link "Criar conta" — acesso apenas por convite */}
         </form>
       </div>
     </div>

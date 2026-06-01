@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
+from app.routers import convites
 
 from app.database import Base, engine, SessionLocal
 from app.models import Tenant, Usuario, Ambiente, Chamado, AuditoriaChamado, ChecklistItem
@@ -45,7 +46,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001", "http://192.168.0.162:3001", "http://192.168.0.162:3000", "http://192.168.15.16:3000"],
+    allow_origins=["http://localhost:3000", "http://localhost:3001", "http://192.168.0.162:3001", "http://192.168.0.162:3000", "http://192.168.15.16:3000", "http://192.168.15.15:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -56,6 +57,7 @@ app.include_router(tenants.router,   prefix="/api/v1")
 app.include_router(ambientes.router, prefix="/api/v1")
 app.include_router(chamados.router,  prefix="/api/v1")
 app.include_router(qrcodes.router,   prefix="/api/v1")
+app.include_router(convites.router, prefix="/api/v1")
 
 
 @app.get("/", tags=["Status"])

@@ -1,100 +1,120 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import api from '../api/api';
 
 function DetalhesChamado() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const [chamado, setChamado] = useState(null);
-  const [timeline, setTimeline] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [assumindo, setAssumindo] = useState(false);
-  const [resolvendo, setResolvendo] = useState(false);
-  const [descricaoResolucao, setDescricaoResolucao] = useState('');
-  const [fotoResolucao, setFotoResolucao] = useState(null);
-  const [marcandoItem, setMarcandoItem] = useState(null);
-  const carregado = useRef(false);
+  const { id }    = useParams();
+  const navigate  = useNavigate();
+  const usuario   = JSON.parse(localStorage.getItem('usuario') || '{}');
 
-  useEffect(() => {
-    if (carregado.current) return;
-    carregado.current = true;
-    carregarChamado();
-  }, [id]);
+  const [chamado, setChamado]     = useState(null);
+  const [loading, setLoading]     = useState(true);
+  const [erro, setErro]           = useState('');
+  const [acao, setAcao]           = useState('');   // loading state por ação
+
+  // Triagem
+  const [categoria, setCategoria]   = useState('outro');
+  const [prioridade, setPrioridade] = useState('media');
+
+  // Resolução
+  const [descResolucao, setDescResolucao] = useState('');
+  const [fotosResolucao, setFotosResolucao] = useState([]);
+
+  // Justificativa de atraso
+  const [justificativa, setJustificativa] = useState('');
+  const [novoPrazo, setNovoPrazo]         = useState('');
+
+  // Checklist dinâmico
+  const [novoItem, setNovoItem] = useState('');
+
+  useEffect(() => { carregarChamado(); }, [id]);
 
   const carregarChamado = async () => {
     try {
-      const [resChamados, resTimeline] = await Promise.all([
-        api.get('/chamados/'),
-        api.get(`/chamados/${id}/timeline`),
-      ]);
-      const chamadoEncontrado = resChamados.data.items.find(c => c.id === parseInt(id));
-      setChamado(chamadoEncontrado);
-      setTimeline(resTimeline.data.timeline);
+      const res = await api.get(`/chamados/${id}`);
+      setChamado(res.data);
     } catch {
-      toast.error('Erro ao carregar chamado.');
+      setErro('Chamado não encontrado.');
     } finally {
       setLoading(false);
     }
   };
 
-  const assumirChamado = async () => {
-    setAssumindo(true);
+  const executar = async (fn, nomeAcao) => {
+    setAcao(nomeAcao);
+    setErro('');
     try {
-      await api.patch(`/chamados/${id}/assumir`);
-      toast.success('Chamado assumido com sucesso!');
-      carregado.current = false;
-      carregarChamado();
+      await fn();
+      await carregarChamado();
     } catch (e) {
-      toast.error(e.response?.data?.detail || 'Erro ao assumir chamado.');
+      setErro(e.response?.data?.detail || 'Erro ao executar ação.');
     } finally {
-      setAssumindo(false);
+      setAcao('');
     }
   };
 
-  const concluirItem = async (itemId) => {
-    setMarcandoItem(itemId);
-    try {
-      await api.patch(`/chamados/${id}/checklist/${itemId}`);
-      toast.success('Item concluído!');
-      carregado.current = false;
-      carregarChamado();
-    } catch (e) {
-      toast.error('Erro ao concluir item.');
-    } finally {
-      setMarcandoItem(null);
+  const handleTriar = () => executar(async () => {
+    const form = new FormData();
+    form.append('categoria', categoria);
+    form.append('prioridade', prioridade);
+    form.append('tecnico_id', usuario.id);
+    await api.patch(`/chamados/${id}/triar`, form);
+  }, 'triar');
+
+  const handleAssumir = () => executar(async () => {
+    await api.patch(`/chamados/${id}/assumir`);
+  }, 'assumir');
+
+  const handleConcluirItem = (itemId) => executar(async () => {
+    await api.patch(`/chamados/${id}/checklist/${itemId}`);
+  }, `item-${itemId}`);
+
+  const handleAdicionarItem = () => executar(async () => {
+    if (!novoItem.trim()) return;
+    const form = new FormData();
+    form.append('descricao', novoItem.trim());
+    await api.post(`/chamados/${id}/checklist`, form);
+    setNovoItem('');
+  }, 'add-item');
+
+  const handleRemoverItem = (itemId) => executar(async () => {
+    await api.delete(`/chamados/${id}/checklist/${itemId}`);
+  }, `del-${itemId}`);
+
+  const handleResolver = () => executar(async () => {
+    if (!descResolucao.trim()) {
+      throw { response: { data: { detail: 'Descreva o que foi feito.' } } };
     }
+    const form = new FormData();
+    form.append('descricao_resolucao', descResolucao);
+    fotosResolucao.forEach((foto) => form.append('foto_resolucao', foto));
+    await api.patch(`/chamados/${id}/resolver`, form);
+  }, 'resolver');
+
+  const handleFotosResolucao = (e) => {
+    const arquivos = Array.from(e.target.files || []).slice(0, 5);
+    setFotosResolucao(arquivos);
   };
 
-  const resolverChamado = async () => {
-    if (!descricaoResolucao.trim()) {
-      toast.error('Informe a descrição da resolução.');
-      return;
+  const handleJustificar = () => executar(async () => {
+    if (!justificativa.trim() || !novoPrazo) {
+      throw { response: { data: { detail: 'Preencha justificativa e novo prazo.' } } };
     }
-    setResolvendo(true);
-    try {
-      const formData = new FormData();
-      formData.append('descricao_resolucao', descricaoResolucao);
-      if (fotoResolucao) formData.append('foto_resolucao', fotoResolucao);
-      await api.patch(`/chamados/${id}/resolver`, formData);
-      toast.success('Chamado resolvido com sucesso!');
-      setDescricaoResolucao('');
-      setFotoResolucao(null);
-      carregado.current = false;
-      carregarChamado();
-    } catch (e) {
-      toast.error(e.response?.data?.detail || 'Erro ao resolver chamado.');
-    } finally {
-      setResolvendo(false);
-    }
-  };
+    const form = new FormData();
+    form.append('justificativa', justificativa);
+    form.append('novo_prazo', novoPrazo);
+    await api.patch(`/chamados/${id}/justificar-atraso`, form);
+  }, 'justificar');
 
+  // ── Configurações visuais ────────────────────────────────────────
   const statusConfig = {
-    aberto:       { cor: 'bg-red-100 text-red-700',       label: 'Aberto' },
-    em_andamento: { cor: 'bg-orange-100 text-orange-700', label: 'Em Andamento' },
-    aguardando:   { cor: 'bg-yellow-100 text-yellow-700', label: 'Aguardando' },
-    resolvido:    { cor: 'bg-green-100 text-green-700',   label: 'Resolvido' },
-    cancelado:    { cor: 'bg-gray-100 text-gray-600',     label: 'Cancelado' },
+    aberto:       { cor: 'bg-blue-100 text-blue-700',     label: 'Aberto',        emoji: '📋' },
+    triagem:      { cor: 'bg-purple-100 text-purple-700', label: 'Triagem',       emoji: '🔍' },
+    em_andamento: { cor: 'bg-orange-100 text-orange-700', label: 'Em Andamento',  emoji: '🔧' },
+    aguardando:   { cor: 'bg-yellow-100 text-yellow-700', label: 'Aguardando',    emoji: '⏳' },
+    atrasado:     { cor: 'bg-red-100 text-red-700',       label: 'Atrasado',      emoji: '🚨' },
+    resolvido:    { cor: 'bg-green-100 text-green-700',   label: 'Resolvido',     emoji: '✅' },
+    cancelado:    { cor: 'bg-gray-100 text-gray-600',     label: 'Cancelado',     emoji: '❌' },
   };
 
   const prioridadeConfig = {
@@ -104,171 +124,331 @@ function DetalhesChamado() {
     baixa:   { cor: 'bg-green-100 text-green-700',   label: 'Baixa' },
   };
 
+  const itensOk       = chamado?.checklist_items?.filter(i => i.concluido).length || 0;
+  const itensTotais   = chamado?.checklist_items?.length || 0;
+  const checklistOk   = itensTotais > 0 && itensOk === itensTotais;
+  const podeResolver  = chamado?.status === 'em_andamento' && checklistOk;
+
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
       <p className="text-gray-500">Carregando...</p>
     </div>
   );
 
-  if (!chamado) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-red-500">Chamado não encontrado.</p>
+  if (erro && !chamado) return (
+    <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="bg-white rounded-2xl shadow p-8 text-center max-w-sm w-full">
+        <p className="text-4xl mb-4">❌</p>
+        <p className="text-red-600 font-semibold">{erro}</p>
+        <button onClick={() => navigate('/dashboard')} className="mt-4 text-blue-600 text-sm underline">
+          Voltar
+        </button>
+      </div>
     </div>
   );
 
-  const checklistItems = chamado.checklist_items || [];
-  const todosConcluidos = checklistItems.length === 0 || checklistItems.every(i => i.concluido);
+  const st = statusConfig[chamado.status] || { cor: 'bg-gray-100 text-gray-600', label: chamado.status, emoji: '•' };
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <div className="bg-[#1a1a2e] text-white px-6 py-4 flex justify-between items-center">
-        <div>
-          <button onClick={() => navigate('/dashboard')} className="text-gray-300 hover:text-white text-sm mb-1 flex items-center gap-1">
-            ← Voltar
-          </button>
-          <div className="flex items-center gap-3">
-            <img src={require('../logo.png')} alt="Elus" className="w-7 h-7 rounded-lg" />
-            <h1 className="text-lg font-bold">Chamado #{chamado.id}</h1>
-          </div>
+
+      {/* Header */}
+      <div className="bg-[#1a1a2e] text-white px-4 py-4 flex items-center gap-3">
+        <button onClick={() => navigate('/dashboard')} className="text-white text-xl">←</button>
+        <div className="flex-1">
+          <p className="text-xs text-gray-400">Chamado #{chamado.id}</p>
+          <h1 className="font-bold text-base leading-tight">{chamado.titulo}</h1>
         </div>
-        <div className="flex gap-2">
-          <span className={`text-xs font-semibold px-3 py-1 rounded-full ${prioridadeConfig[chamado.prioridade]?.cor}`}>
-            {prioridadeConfig[chamado.prioridade]?.label}
-          </span>
-          <span className={`text-xs font-semibold px-3 py-1 rounded-full ${statusConfig[chamado.status]?.cor}`}>
-            {statusConfig[chamado.status]?.label}
-          </span>
-        </div>
+        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${st.cor}`}>
+          {st.emoji} {st.label}
+        </span>
       </div>
 
-      <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
+      <div className="px-4 py-4 space-y-4 max-w-2xl mx-auto">
 
-        {/* Informações do chamado */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h2 className="text-xl font-bold text-[#1a1a2e] mb-4">{chamado.titulo}</h2>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-gray-500">Solicitante</p>
-              <p className="font-semibold">{chamado.nome_solicitante}</p>
-            </div>
-            <div>
-              <p className="text-gray-500">Categoria</p>
-              <p className="font-semibold capitalize">{chamado.categoria}</p>
-            </div>
-            <div>
-              <p className="text-gray-500">Aberto em</p>
-              <p className="font-semibold">{new Date(chamado.aberto_em).toLocaleString('pt-BR')}</p>
-            </div>
-            <div>
-              <p className="text-gray-500">SLA</p>
-              <p className={`font-semibold ${chamado.sla_vencido ? 'text-red-600' : 'text-green-600'}`}>
-                {chamado.sla_horas}h {chamado.sla_vencido ? '⚠️ Vencido' : '✅ OK'}
-              </p>
-            </div>
+        {/* Erro global */}
+        {erro && (
+          <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
+            {erro}
           </div>
+        )}
+
+        {/* Info do chamado */}
+        <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
+          <div className="flex gap-2 flex-wrap">
+            {chamado.prioridade && (
+              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${prioridadeConfig[chamado.prioridade]?.cor}`}>
+                {prioridadeConfig[chamado.prioridade]?.label}
+              </span>
+            )}
+            {!chamado.prioridade && (
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500">
+                Sem triagem
+              </span>
+            )}
+            {chamado.sla_horas && (
+              <span className="text-xs px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">
+                SLA {chamado.sla_horas}h
+              </span>
+            )}
+          </div>
+
           {chamado.descricao && (
-            <div className="mt-4">
-              <p className="text-gray-500 text-sm">Descrição</p>
-              <p className="text-sm mt-1 text-gray-700">{chamado.descricao}</p>
-            </div>
+            <p className="text-sm text-gray-600">{chamado.descricao}</p>
+          )}
+
+          <div className="text-xs text-gray-400 space-y-1">
+            <p>Solicitante: <span className="text-gray-600 font-medium">{chamado.nome_solicitante}</span></p>
+            <p>Aberto em: <span className="text-gray-600">{new Date(chamado.aberto_em).toLocaleString('pt-BR')}</span></p>
+            {chamado.sla_vence_em && (
+              <p>SLA vence: <span className={chamado.sla_vencido ? 'text-red-600 font-semibold' : 'text-gray-600'}>
+                {new Date(chamado.sla_vence_em).toLocaleString('pt-BR')}
+                {chamado.sla_vencido && ' ⚠️'}
+              </span></p>
+            )}
+          </div>
+
+          {chamado.foto_abertura_url && (
+            <img
+              src={chamado.foto_abertura_url}
+              alt="Foto de abertura"
+              className="w-full rounded-xl object-cover max-h-48"
+            />
           )}
         </div>
 
-        {/* Assumir */}
+        {/* ── TRIAGEM — visível quando status = aberto ── */}
         {chamado.status === 'aberto' && (
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <h3 className="font-bold text-[#1a1a2e] mb-3">Assumir Chamado</h3>
-            <p className="text-sm text-gray-500 mb-4">Ao assumir, você se torna responsável por resolver este chamado.</p>
-            <button onClick={assumirChamado} disabled={assumindo}
-              className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition disabled:opacity-60">
-              {assumindo ? 'Assumindo...' : 'Assumir Chamado'}
+          <div className="bg-white rounded-2xl shadow-sm p-4">
+            <h2 className="font-bold text-[#1a1a2e] mb-3">🔍 Fazer Triagem</h2>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-semibold text-gray-600 mb-1 block">Categoria</label>
+                <select
+                  value={categoria}
+                  onChange={(e) => setCategoria(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+                >
+                  <option value="eletrica">Elétrica</option>
+                  <option value="hidraulica">Hidráulica</option>
+                  <option value="climatizacao">Climatização</option>
+                  <option value="mobiliario">Mobiliário</option>
+                  <option value="estrutural">Estrutural</option>
+                  <option value="seguranca">Segurança</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-600 mb-1 block">Prioridade</label>
+                <select
+                  value={prioridade}
+                  onChange={(e) => setPrioridade(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+                >
+                  <option value="baixa">Baixa — 72h</option>
+                  <option value="media">Média — 24h</option>
+                  <option value="alta">Alta — 8h</option>
+                  <option value="critica">Crítica — 2h</option>
+                </select>
+              </div>
+              <button
+                onClick={handleTriar}
+                disabled={acao === 'triar'}
+                className="w-full bg-purple-600 text-white py-3 rounded-xl font-semibold hover:bg-purple-700 transition disabled:opacity-60"
+              >
+                {acao === 'triar' ? 'Triando...' : 'Confirmar Triagem'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── ASSUMIR — visível quando status = triagem ── */}
+        {chamado.status === 'triagem' && (
+          <div className="bg-white rounded-2xl shadow-sm p-4">
+            <h2 className="font-bold text-[#1a1a2e] mb-1">🔧 Assumir Chamado</h2>
+            <p className="text-sm text-gray-500 mb-3">
+              Ao assumir, você se torna o responsável por este chamado.
+            </p>
+            <button
+              onClick={handleAssumir}
+              disabled={acao === 'assumir'}
+              className="w-full bg-[#1a1a2e] text-white py-3 rounded-xl font-semibold hover:bg-[#2a2a4e] transition disabled:opacity-60"
+            >
+              {acao === 'assumir' ? 'Assumindo...' : 'Assumir Chamado'}
             </button>
           </div>
         )}
 
-        {/* Checklist */}
-        {chamado.status === 'em_andamento' && checklistItems.length > 0 && (
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <h3 className="font-bold text-[#1a1a2e] mb-1">Checklist</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              {checklistItems.filter(i => i.concluido).length}/{checklistItems.length} itens concluídos
+        {/* ── JUSTIFICAR ATRASO — visível quando status = atrasado ── */}
+        {chamado.status === 'atrasado' && (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
+            <h2 className="font-bold text-red-700 mb-1">🚨 Chamado Atrasado</h2>
+            <p className="text-sm text-red-600 mb-3">
+              O SLA venceu. Justifique o atraso e defina um novo prazo para continuar.
             </p>
             <div className="space-y-3">
-              {checklistItems.map(item => (
+              <textarea
+                value={justificativa}
+                onChange={(e) => setJustificativa(e.target.value)}
+                rows={3}
+                placeholder="Ex: Aguardando chegada de peça de reposição..."
+                className="w-full border border-red-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-red-400 resize-none bg-white"
+              />
+              <div>
+                <label className="text-xs font-semibold text-red-600 mb-1 block">Novo prazo</label>
+                <input
+                  type="datetime-local"
+                  value={novoPrazo}
+                  onChange={(e) => setNovoPrazo(e.target.value)}
+                  className="w-full border border-red-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-red-400 bg-white"
+                />
+              </div>
+              <button
+                onClick={handleJustificar}
+                disabled={acao === 'justificar'}
+                className="w-full bg-red-600 text-white py-3 rounded-xl font-semibold hover:bg-red-700 transition disabled:opacity-60"
+              >
+                {acao === 'justificar' ? 'Salvando...' : 'Justificar e Retomar'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── CHECKLIST — visível quando em_andamento ou triagem ── */}
+        {(chamado.status === 'em_andamento' || chamado.status === 'triagem') && itensTotais > 0 && (
+          <div className="bg-white rounded-2xl shadow-sm p-4">
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="font-bold text-[#1a1a2e]">
+                ✅ Checklist ({itensOk}/{itensTotais})
+              </h2>
+              {itensTotais > 0 && (
+                <div className="w-24 bg-gray-200 rounded-full h-2">
+                  <div
+                    className="bg-green-500 h-2 rounded-full transition-all"
+                    style={{ width: `${(itensOk / itensTotais) * 100}%` }}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              {chamado.checklist_items.map((item) => (
                 <div key={item.id} className="flex items-center gap-3">
                   <button
-                    onClick={() => !item.concluido && concluirItem(item.id)}
-                    disabled={item.concluido || marcandoItem === item.id}
-                    className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition
+                    onClick={() => !item.concluido && handleConcluirItem(item.id)}
+                    disabled={item.concluido || acao === `item-${item.id}`}
+                    className={`w-6 h-6 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition
                       ${item.concluido
-                        ? 'bg-green-500 border-green-500 cursor-default'
-                        : 'border-gray-300 hover:border-[#1a1a2e] cursor-pointer'}`}
+                        ? 'bg-green-500 border-green-500 text-white'
+                        : 'border-gray-300 hover:border-green-400'
+                      }`}
                   >
-                    {item.concluido && <span className="text-white text-xs">✓</span>}
+                    {item.concluido && '✓'}
                   </button>
-                  <span className={`text-sm ${item.concluido ? 'line-through text-gray-400' : 'text-gray-700'}`}>
+                  <span className={`text-sm flex-1 ${item.concluido ? 'line-through text-gray-400' : 'text-gray-700'}`}>
                     {item.descricao}
                   </span>
+                  {item.criado_por === 'tecnico' && !item.concluido && (
+                    <button
+                      onClick={() => handleRemoverItem(item.id)}
+                      disabled={acao === `del-${item.id}`}
+                      className="text-gray-300 hover:text-red-400 text-xs px-1"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
+
+            {/* Adicionar item */}
+            {chamado.status === 'em_andamento' && (
+              <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+                <input
+                  value={novoItem}
+                  onChange={(e) => setNovoItem(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAdicionarItem()}
+                  placeholder="Adicionar item..."
+                  className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#1a1a2e]"
+                />
+                <button
+                  onClick={handleAdicionarItem}
+                  disabled={acao === 'add-item' || !novoItem.trim()}
+                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-40 transition"
+                >
+                  +
+                </button>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Resolver */}
+        {/* ── RESOLVER — visível quando em_andamento ── */}
         {chamado.status === 'em_andamento' && (
-          <div className="bg-white rounded-xl shadow-sm p-6">
-            <h3 className="font-bold text-[#1a1a2e] mb-3">Resolver Chamado</h3>
-            {!todosConcluidos && (
-              <p className="text-sm text-orange-600 mb-3 bg-orange-50 px-3 py-2 rounded-lg">
-                ⚠️ Conclua todos os itens do checklist antes de resolver.
+          <div className={`rounded-2xl p-4 ${podeResolver ? 'bg-white shadow-sm' : 'bg-gray-50 border border-gray-200'}`}>
+            <h2 className={`font-bold mb-1 ${podeResolver ? 'text-[#1a1a2e]' : 'text-gray-400'}`}>
+              🏁 Resolver Chamado
+            </h2>
+            {!checklistOk && itensTotais > 0 && (
+              <p className="text-xs text-gray-400 mb-3">
+                Conclua todos os itens do checklist antes de resolver.
               </p>
             )}
-            <textarea
-              value={descricaoResolucao}
-              onChange={(e) => setDescricaoResolucao(e.target.value)}
-              rows={3}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e] resize-none mb-3"
-              placeholder="Descreva como o problema foi resolvido..."
-            />
-            <div className="mb-4">
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Foto da resolução (opcional)</label>
-              <input type="file" accept="image/*"
-                onChange={(e) => setFotoResolucao(e.target.files[0])}
-                className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#1a1a2e] file:text-white hover:file:bg-[#2a2a4e]"
-              />
-              {fotoResolucao && <p className="text-xs text-green-600 mt-1">✅ {fotoResolucao.name}</p>}
-            </div>
-            <button onClick={resolverChamado} disabled={resolvendo || !todosConcluidos}
-              className="bg-green-600 hover:bg-green-700 text-white px-6 py-2.5 rounded-lg font-semibold text-sm transition disabled:opacity-60">
-              {resolvendo ? 'Resolvendo...' : 'Marcar como Resolvido'}
-            </button>
+            {(checklistOk || itensTotais === 0) && (
+              <div className="space-y-3">
+                <textarea
+                  value={descResolucao}
+                  onChange={(e) => setDescResolucao(e.target.value)}
+                  rows={3}
+                  placeholder="Descreva o que foi feito para resolver o problema..."
+                  className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-green-400 resize-none"
+                />
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 mb-1 block">
+                    Fotos de evidência (opcional, até 5)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    multiple
+                    onChange={handleFotosResolucao}
+                    className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-gray-100 file:text-gray-700 file:font-semibold"
+                  />
+                  {fotosResolucao.length > 0 && (
+                    <div className="text-xs text-green-600 mt-1 space-y-0.5">
+                      {fotosResolucao.map((foto) => (
+                        <p key={`${foto.name}-${foto.lastModified}`}>📎 {foto.name}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={handleResolver}
+                  disabled={acao === 'resolver' || !descResolucao.trim()}
+                  className="w-full bg-green-600 text-white py-4 rounded-xl font-semibold text-base hover:bg-green-700 transition disabled:opacity-60"
+                >
+                  {acao === 'resolver' ? 'Resolvendo...' : 'Fechar Chamado ✓'}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Timeline */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
-          <h3 className="font-bold text-[#1a1a2e] mb-4">Timeline</h3>
-          {timeline.length === 0 ? (
-            <p className="text-gray-400 text-sm">Nenhum evento registrado.</p>
-          ) : (
-            <div className="space-y-3">
-              {timeline.map((evento, i) => (
-                <div key={i} className="flex gap-3">
-                  <div className="flex flex-col items-center">
-                    <div className="w-2.5 h-2.5 rounded-full bg-[#1a1a2e] mt-1 flex-shrink-0" />
-                    {i < timeline.length - 1 && <div className="w-0.5 bg-gray-200 flex-1 mt-1" />}
-                  </div>
-                  <div className="pb-3">
-                    <p className="text-sm font-semibold text-[#1a1a2e] capitalize">{evento.acao}</p>
-                    <p className="text-sm text-gray-600">{evento.descricao}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{new Date(evento.quando).toLocaleString('pt-BR')}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* ── CHAMADO RESOLVIDO ── */}
+        {chamado.status === 'resolvido' && (
+          <div className="bg-green-50 border border-green-200 rounded-2xl p-4">
+            <h2 className="font-bold text-green-700 mb-2">✅ Chamado Resolvido</h2>
+            {chamado.descricao_resolucao && (
+              <p className="text-sm text-green-600">{chamado.descricao_resolucao}</p>
+            )}
+            {chamado.resolvido_em && (
+              <p className="text-xs text-green-500 mt-2">
+                Resolvido em {new Date(chamado.resolvido_em).toLocaleString('pt-BR')}
+              </p>
+            )}
+          </div>
+        )}
 
       </div>
     </div>
