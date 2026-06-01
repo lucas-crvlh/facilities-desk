@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, B
 from sqlalchemy.orm import Session, selectinload
 from datetime import datetime, timedelta
 import httpx
+import json
 from app.database import get_db
 from app.config import settings
 from app.models.chamado import (Chamado, StatusChamado, PrioridadeChamado,
@@ -83,7 +84,7 @@ async def abrir_chamado(
     descricao:         str        = Form(...),
     nome_solicitante:  str        = Form(...),
     email_solicitante: str        = Form(""),
-    foto:              UploadFile = File(...),
+    foto:              UploadFile = File(None),
     db: Session = Depends(get_db)
 ):
     ambiente = db.query(Ambiente).filter(
@@ -388,7 +389,7 @@ def remover_item_checklist(
 async def resolver_chamado(
     chamado_id: int, background_tasks: BackgroundTasks,
     descricao_resolucao: str   = Form(...),
-    foto_resolucao: UploadFile = File(None),
+    foto_resolucao: list[UploadFile] = File(None),
     current_user: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -400,13 +401,18 @@ async def resolver_chamado(
         raise HTTPException(status_code=400,
             detail=f"Checklist incompleto: {len(itens_pendentes)} item(ns) pendente(s)")
 
-    foto_url = None
-    if foto_resolucao and foto_resolucao.filename:
-        resultado = await fazer_upload(foto_resolucao, "resolucao", chamado_id)
-        foto_url  = resultado["url"]
+    fotos = [foto for foto in (foto_resolucao or []) if foto and foto.filename]
+    if len(fotos) > 5:
+        raise HTTPException(status_code=400, detail="Máximo de 5 fotos de evidência")
+
+    foto_urls = []
+    for foto in fotos:
+        resultado = await fazer_upload(foto, "resolucao", chamado_id)
+        foto_urls.append(resultado["url"])
 
     chamado.status=StatusChamado.resolvido; chamado.descricao_resolucao=descricao_resolucao
-    chamado.foto_resolucao_url=foto_url; chamado.checklist_ok=True
+    chamado.foto_resolucao_url=json.dumps(foto_urls) if foto_urls else None
+    chamado.checklist_ok=True
     chamado.resolvido_em=datetime.utcnow()
     db.commit()
 

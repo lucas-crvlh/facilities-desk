@@ -160,7 +160,7 @@ function AbrirChamado() {
       const formData = new FormData();
       formData.append('qr_id', qr_id);
       Object.entries(form).forEach(([k, v]) => formData.append(k, v));
-      formData.append('foto', foto);
+      if (foto) formData.append('foto', foto);
       const res = await api.post('/chamados/', formData);
       setSucesso(res.data);
     } catch {
@@ -341,14 +341,16 @@ function AbrirChamado() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">Foto *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">
+              Foto{' '}
+              <span className="font-normal text-gray-400 text-xs">(se possível)</span>
+            </label>
             <input
               type="file"
               accept="image/*"
               capture="environment"
               onChange={(e) => setFoto(e.target.files[0])}
               className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-gray-100 file:text-gray-700 file:font-semibold hover:file:bg-gray-200"
-              required
             />
             {foto && <p className="text-xs text-green-600 mt-1">📎 {foto.name}</p>}
           </div>
