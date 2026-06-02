@@ -66,7 +66,7 @@ function Dashboard() {
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-500 text-lg">Carregando...</p>
+      <p className="text-gray-500 text-lg">Carregando painel...</p>
     </div>
   );
 
@@ -79,7 +79,7 @@ function Dashboard() {
           <div>
             <h1 className="text-xl font-bold">Elus Facilities</h1>
             <p className="text-sm text-gray-300">
-              Olá, {usuario.nome} · <span className="capitalize">{usuario.role}</span>
+              Olá, {usuario.nome} - <span className="capitalize">{usuario.role}</span>
             </p>
           </div>
         </div>
@@ -93,13 +93,13 @@ function Dashboard() {
 
         {atrasados > 0 && (
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 mb-3 flex justify-between items-center">
-            <span className="font-semibold">🚨 {atrasados} chamado(s) atrasado(s)</span>
+            <span className="font-semibold">{atrasados} chamado(s) atrasado(s)</span>
             <button onClick={() => setFiltroStatus('atrasado')} className="text-sm underline">Ver agora</button>
           </div>
         )}
         {triagem > 0 && (
           <div className="bg-purple-50 border border-purple-200 text-purple-700 rounded-xl px-4 py-3 mb-3 flex justify-between items-center">
-            <span className="font-semibold">🔍 {triagem} chamado(s) aguardando triagem</span>
+            <span className="font-semibold">{triagem} chamado(s) aguardando triagem</span>
             <button onClick={() => setFiltroStatus('triagem')} className="text-sm underline">Triar agora</button>
           </div>
         )}
@@ -163,7 +163,7 @@ function Dashboard() {
           </div>
 
           {chamadosFiltrados.length === 0 ? (
-            <p className="text-center text-gray-400 py-8">Nenhum chamado encontrado.</p>
+            <p className="text-center text-gray-400 py-8">Nenhum chamado encontrado para os filtros selecionados.</p>
           ) : (
             <div className="space-y-3">
               {chamadosFiltrados.map((c) => (
@@ -171,15 +171,15 @@ function Dashboard() {
                   className="border border-gray-100 rounded-lg p-4 hover:bg-gray-50 cursor-pointer transition">
                   <div className="flex justify-between items-start">
                     <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-[#1a1a2e]">#{c.id} — {c.titulo}</p>
+                      <p className="font-semibold text-[#1a1a2e]">#{c.id} - {c.titulo}</p>
                       <p className="text-sm text-gray-500 mt-0.5">
-                        {c.nome_solicitante} · {new Date(c.aberto_em).toLocaleString('pt-BR')}
+                        {c.nome_solicitante} - {new Date(c.aberto_em).toLocaleString('pt-BR')}
                       </p>
                       {c.status === 'atrasado' && (
-                        <p className="text-red-600 text-xs font-semibold mt-1">🚨 Atrasado — justificativa pendente</p>
+                        <p className="text-red-600 text-xs font-semibold mt-1">Atrasado - justificativa pendente</p>
                       )}
                       {c.status === 'triagem' && (
-                        <p className="text-purple-600 text-xs font-semibold mt-1">🔍 Aguardando triagem</p>
+                        <p className="text-purple-600 text-xs font-semibold mt-1">Aguardando triagem</p>
                       )}
                     </div>
                     <div className="flex gap-2 flex-shrink-0 ml-2 flex-wrap justify-end">
@@ -202,12 +202,12 @@ function Dashboard() {
             <div className="flex justify-center items-center gap-3 mt-4 pt-4 border-t border-gray-100">
               <button onClick={() => carregarDados(currentPage - 1)} disabled={currentPage === 1}
                 className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg disabled:opacity-40 hover:bg-gray-50">
-                ← Anterior
+                Anterior
               </button>
               <span className="text-sm text-gray-500">Página {currentPage} de {totalPages}</span>
               <button onClick={() => carregarDados(currentPage + 1)} disabled={currentPage === totalPages}
                 className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg disabled:opacity-40 hover:bg-gray-50">
-                Próxima →
+                Próxima
               </button>
             </div>
           )}

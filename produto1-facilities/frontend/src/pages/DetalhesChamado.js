@@ -106,17 +106,15 @@ function DetalhesChamado() {
     await api.patch(`/chamados/${id}/justificar-atraso`, form);
   }, 'justificar');
 
-  // ── Configurações visuais ────────────────────────────────────────
   const statusConfig = {
-    aberto:       { cor: 'bg-blue-100 text-blue-700',     label: 'Aberto',        emoji: '📋' },
-    triagem:      { cor: 'bg-purple-100 text-purple-700', label: 'Triagem',       emoji: '🔍' },
-    em_andamento: { cor: 'bg-orange-100 text-orange-700', label: 'Em Andamento',  emoji: '🔧' },
-    aguardando:   { cor: 'bg-yellow-100 text-yellow-700', label: 'Aguardando',    emoji: '⏳' },
-    atrasado:     { cor: 'bg-red-100 text-red-700',       label: 'Atrasado',      emoji: '🚨' },
-    resolvido:    { cor: 'bg-green-100 text-green-700',   label: 'Resolvido',     emoji: '✅' },
-    cancelado:    { cor: 'bg-gray-100 text-gray-600',     label: 'Cancelado',     emoji: '❌' },
+    aberto:       { cor: 'bg-blue-100 text-blue-700',     label: 'Aberto' },
+    triagem:      { cor: 'bg-purple-100 text-purple-700', label: 'Triagem' },
+    em_andamento: { cor: 'bg-orange-100 text-orange-700', label: 'Em andamento' },
+    aguardando:   { cor: 'bg-yellow-100 text-yellow-700', label: 'Aguardando' },
+    atrasado:     { cor: 'bg-red-100 text-red-700',       label: 'Atrasado' },
+    resolvido:    { cor: 'bg-green-100 text-green-700',   label: 'Resolvido' },
+    cancelado:    { cor: 'bg-gray-100 text-gray-600',     label: 'Cancelado' },
   };
-
   const prioridadeConfig = {
     critica: { cor: 'bg-red-100 text-red-700',       label: 'Crítica' },
     alta:    { cor: 'bg-orange-100 text-orange-700', label: 'Alta' },
@@ -132,14 +130,14 @@ function DetalhesChamado() {
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-500">Carregando...</p>
+      <p className="text-gray-500">Carregando chamado...</p>
     </div>
   );
 
   if (erro && !chamado) return (
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="bg-white rounded-2xl shadow p-8 text-center max-w-sm w-full">
-        <p className="text-4xl mb-4">❌</p>
+        <p className="text-4xl font-bold text-red-500 mb-4">!</p>
         <p className="text-red-600 font-semibold">{erro}</p>
         <button onClick={() => navigate('/dashboard')} className="mt-4 text-blue-600 text-sm underline">
           Voltar
@@ -148,20 +146,20 @@ function DetalhesChamado() {
     </div>
   );
 
-  const st = statusConfig[chamado.status] || { cor: 'bg-gray-100 text-gray-600', label: chamado.status, emoji: '•' };
+  const st = statusConfig[chamado.status] || { cor: 'bg-gray-100 text-gray-600', label: chamado.status };
 
   return (
     <div className="min-h-screen bg-gray-100">
 
       {/* Header */}
       <div className="bg-[#1a1a2e] text-white px-4 py-4 flex items-center gap-3">
-        <button onClick={() => navigate('/dashboard')} className="text-white text-xl">←</button>
+        <button onClick={() => navigate('/dashboard')} className="text-white text-sm font-semibold">Voltar</button>
         <div className="flex-1">
           <p className="text-xs text-gray-400">Chamado #{chamado.id}</p>
           <h1 className="font-bold text-base leading-tight">{chamado.titulo}</h1>
         </div>
         <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${st.cor}`}>
-          {st.emoji} {st.label}
+          {st.label}
         </span>
       </div>
 
@@ -204,7 +202,7 @@ function DetalhesChamado() {
             {chamado.sla_vence_em && (
               <p>SLA vence: <span className={chamado.sla_vencido ? 'text-red-600 font-semibold' : 'text-gray-600'}>
                 {new Date(chamado.sla_vence_em).toLocaleString('pt-BR')}
-                {chamado.sla_vencido && ' ⚠️'}
+                {chamado.sla_vencido && ' - vencido'}
               </span></p>
             )}
           </div>
@@ -219,7 +217,7 @@ function DetalhesChamado() {
 
           {anexosAbertura.length > 0 && (
             <div className="border-t border-gray-100 pt-3">
-              <p className="text-xs font-semibold text-gray-500 mb-2">Anexos do chamado</p>
+              <p className="text-xs font-semibold text-gray-500 mb-2">Evidências anexadas</p>
               <div className="space-y-2">
                 {anexosAbertura.map((anexo) => (
                   <a
@@ -230,7 +228,7 @@ function DetalhesChamado() {
                     className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
                   >
                     <span className="truncate">{anexo.nome_original || anexo.filename}</span>
-                    <span className="shrink-0 text-xs font-semibold text-blue-600">Abrir</span>
+                    <span className="shrink-0 text-xs font-semibold text-blue-600">Abrir arquivo</span>
                   </a>
                 ))}
               </div>
@@ -238,10 +236,10 @@ function DetalhesChamado() {
           )}
         </div>
 
-        {/* ── TRIAGEM — visível quando status = aberto ── */}
+        {/* Triagem */}
         {chamado.status === 'aberto' && (
           <div className="bg-white rounded-2xl shadow-sm p-4">
-            <h2 className="font-bold text-[#1a1a2e] mb-3">🔍 Fazer Triagem</h2>
+            <h2 className="font-bold text-[#1a1a2e] mb-3">Fazer triagem</h2>
             <div className="space-y-3">
               <div>
                 <label className="text-xs font-semibold text-gray-600 mb-1 block">Categoria</label>
@@ -266,10 +264,10 @@ function DetalhesChamado() {
                   onChange={(e) => setPrioridade(e.target.value)}
                   className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
                 >
-                  <option value="baixa">Baixa — 72h</option>
-                  <option value="media">Média — 24h</option>
-                  <option value="alta">Alta — 8h</option>
-                  <option value="critica">Crítica — 2h</option>
+                  <option value="baixa">Baixa - 72h</option>
+                  <option value="media">Média - 24h</option>
+                  <option value="alta">Alta - 8h</option>
+                  <option value="critica">Crítica - 2h</option>
                 </select>
               </div>
               <button
@@ -283,10 +281,10 @@ function DetalhesChamado() {
           </div>
         )}
 
-        {/* ── ASSUMIR — visível quando status = triagem ── */}
+        {/* Assumir */}
         {chamado.status === 'triagem' && (
           <div className="bg-white rounded-2xl shadow-sm p-4">
-            <h2 className="font-bold text-[#1a1a2e] mb-1">🔧 Assumir Chamado</h2>
+            <h2 className="font-bold text-[#1a1a2e] mb-1">Assumir chamado</h2>
             <p className="text-sm text-gray-500 mb-3">
               Ao assumir, você se torna o responsável por este chamado.
             </p>
@@ -300,10 +298,10 @@ function DetalhesChamado() {
           </div>
         )}
 
-        {/* ── JUSTIFICAR ATRASO — visível quando status = atrasado ── */}
+        {/* Justificar atraso */}
         {chamado.status === 'atrasado' && (
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4">
-            <h2 className="font-bold text-red-700 mb-1">🚨 Chamado Atrasado</h2>
+            <h2 className="font-bold text-red-700 mb-1">Chamado atrasado</h2>
             <p className="text-sm text-red-600 mb-3">
               O SLA venceu. Justifique o atraso e defina um novo prazo para continuar.
             </p>
@@ -335,12 +333,12 @@ function DetalhesChamado() {
           </div>
         )}
 
-        {/* ── CHECKLIST — visível quando em_andamento ou triagem ── */}
+        {/* Checklist */}
         {(chamado.status === 'em_andamento' || chamado.status === 'triagem') && itensTotais > 0 && (
           <div className="bg-white rounded-2xl shadow-sm p-4">
             <div className="flex justify-between items-center mb-3">
               <h2 className="font-bold text-[#1a1a2e]">
-                ✅ Checklist ({itensOk}/{itensTotais})
+                Checklist ({itensOk}/{itensTotais})
               </h2>
               {itensTotais > 0 && (
                 <div className="w-24 bg-gray-200 rounded-full h-2">
@@ -375,7 +373,7 @@ function DetalhesChamado() {
                       disabled={acao === `del-${item.id}`}
                       className="text-gray-300 hover:text-red-400 text-xs px-1"
                     >
-                      ✕
+                      Remover
                     </button>
                   )}
                 </div>
@@ -404,11 +402,11 @@ function DetalhesChamado() {
           </div>
         )}
 
-        {/* ── RESOLVER — visível quando em_andamento ── */}
+        {/* Resolver chamado */}
         {chamado.status === 'em_andamento' && (
           <div className={`rounded-2xl p-4 ${podeResolver ? 'bg-white shadow-sm' : 'bg-gray-50 border border-gray-200'}`}>
             <h2 className={`font-bold mb-1 ${podeResolver ? 'text-[#1a1a2e]' : 'text-gray-400'}`}>
-              🏁 Resolver Chamado
+              Resolver chamado
             </h2>
             {!checklistOk && itensTotais > 0 && (
               <p className="text-xs text-gray-400 mb-3">
@@ -439,7 +437,7 @@ function DetalhesChamado() {
                   {fotosResolucao.length > 0 && (
                     <div className="text-xs text-green-600 mt-1 space-y-0.5">
                       {fotosResolucao.map((foto) => (
-                        <p key={`${foto.name}-${foto.lastModified}`}>📎 {foto.name}</p>
+                        <p key={`${foto.name}-${foto.lastModified}`}>{foto.name}</p>
                       ))}
                     </div>
                   )}
@@ -449,17 +447,17 @@ function DetalhesChamado() {
                   disabled={acao === 'resolver' || !descResolucao.trim()}
                   className="w-full bg-green-600 text-white py-4 rounded-xl font-semibold text-base hover:bg-green-700 transition disabled:opacity-60"
                 >
-                  {acao === 'resolver' ? 'Resolvendo...' : 'Fechar Chamado ✓'}
+                  {acao === 'resolver' ? 'Resolvendo...' : 'Fechar chamado'}
                 </button>
               </div>
             )}
           </div>
         )}
 
-        {/* ── CHAMADO RESOLVIDO ── */}
+        {/* Chamado resolvido */}
         {chamado.status === 'resolvido' && (
           <div className="bg-green-50 border border-green-200 rounded-2xl p-4">
-            <h2 className="font-bold text-green-700 mb-2">✅ Chamado Resolvido</h2>
+            <h2 className="font-bold text-green-700 mb-2">Chamado resolvido</h2>
             {chamado.descricao_resolucao && (
               <p className="text-sm text-green-600">{chamado.descricao_resolucao}</p>
             )}

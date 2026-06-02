@@ -46,7 +46,7 @@ function AbrirChamado() {
       const res = await api.get(`/ambientes/${qr_id}`);
       setAmbiente(res.data);
     } catch {
-      setErro('QR Code invÃ¡lido ou ambiente nÃ£o encontrado.');
+      setErro('Não foi possível localizar este ambiente. Verifique o QR Code ou tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -86,7 +86,7 @@ function AbrirChamado() {
       const texto = (res.data?.texto || '').trim();
 
       if (!texto) {
-        setErroVoz('NÃ£o foi possÃ­vel identificar fala no Ã¡udio. Tente novamente ou digite manualmente.');
+        setErroVoz('Não foi possível identificar fala no áudio. Tente novamente ou digite manualmente.');
         return;
       }
 
@@ -94,7 +94,7 @@ function AbrirChamado() {
     } catch (error) {
       const detalhe = error.response?.data?.detail;
       const mensagem = typeof detalhe === 'string' ? detalhe :
-        'TranscriÃ§Ã£o indisponÃ­vel no momento. VocÃª pode digitar a descriÃ§Ã£o manualmente.';
+        'Transcrição indisponível no momento. Você pode digitar a descrição manualmente.';
       setErroVoz(mensagem);
     } finally {
       setTranscrevendo(false);
@@ -105,7 +105,7 @@ function AbrirChamado() {
     setErroVoz('');
 
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setErroVoz('NÃ£o foi possÃ­vel iniciar a gravaÃ§Ã£o. VocÃª pode digitar a descriÃ§Ã£o manualmente.');
+      setErroVoz('Não foi possível iniciar a gravação. Você pode digitar a descrição manualmente.');
       return;
     }
 
@@ -114,7 +114,7 @@ function AbrirChamado() {
     ));
 
     if (!audioType) {
-      setErroVoz('NÃ£o foi possÃ­vel iniciar a gravaÃ§Ã£o. VocÃª pode digitar a descriÃ§Ã£o manualmente.');
+      setErroVoz('Não foi possível iniciar a gravação. Você pode digitar a descrição manualmente.');
       return;
     }
 
@@ -141,7 +141,7 @@ function AbrirChamado() {
       setGravando(true);
     } catch {
       pararStream();
-      setErroVoz('NÃ£o foi possÃ­vel acessar o microfone. Verifique a permissÃ£o ou digite manualmente.');
+      setErroVoz('Não foi possível acessar o microfone. Verifique a permissão ou digite manualmente.');
     }
   };
 
@@ -164,7 +164,7 @@ function AbrirChamado() {
     if (arquivos.length > MAX_ANEXOS) {
       setAnexos([]);
       e.target.value = '';
-      setErroAnexos('Envie no maximo 5 anexos por chamado.');
+      setErroAnexos('Envie no máximo 5 anexos por chamado.');
       return;
     }
 
@@ -172,7 +172,7 @@ function AbrirChamado() {
     if (arquivoInvalido) {
       setAnexos([]);
       e.target.value = '';
-      setErroAnexos('Arquivo invalido. Envie apenas JPG, PNG, WEBP ou PDF.');
+      setErroAnexos('Arquivo inválido. Envie apenas JPG, PNG, WEBP ou PDF.');
       return;
     }
 
@@ -207,14 +207,14 @@ function AbrirChamado() {
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-500">Carregando...</p>
+      <p className="text-gray-500">Carregando ambiente...</p>
     </div>
   );
 
   if (erro && !ambiente) return (
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="bg-white rounded-2xl shadow p-8 text-center max-w-sm w-full">
-        <p className="text-4xl mb-4">âŒ</p>
+        <p className="text-4xl font-bold text-red-500 mb-4">!</p>
         <p className="text-red-600 font-semibold">{erro}</p>
       </div>
     </div>
@@ -223,16 +223,16 @@ function AbrirChamado() {
   if (sucesso) return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
       <div className="bg-white rounded-2xl shadow-lg p-8 text-center max-w-sm w-full">
-        <p className="text-6xl mb-4">âœ…</p>
-        <h2 className="text-2xl font-bold text-[#1a1a2e] mb-2">Chamado Registrado!</h2>
+        <p className="text-sm font-semibold text-green-700 bg-green-50 rounded-full px-3 py-1 inline-block mb-4">Enviado</p>
+        <h2 className="text-2xl font-bold text-[#1a1a2e] mb-2">Chamado enviado com sucesso</h2>
         <p className="text-3xl font-bold text-green-600 mb-4">#{sucesso.numero_chamado}</p>
         <div className="bg-blue-50 rounded-xl px-4 py-3 text-sm text-blue-700 text-left mb-6">
           <p className="font-semibold mb-1">O que acontece agora?</p>
-          <p>Nossa equipe jÃ¡ foi notificada e vai analisar o problema em breve.</p>
+          <p>Nossa equipe já foi notificada e vai analisar o problema em breve.</p>
           <p className="mt-2">
-            VocÃª receberÃ¡ atualizaÃ§Ãµes automÃ¡ticas em{' '}
+            Você receberá atualizações automáticas em{' '}
             <span className="font-semibold">{form.email_solicitante}</span>.
-            NÃ£o Ã© necessÃ¡rio responder os e-mails.
+            Não é necessário responder os e-mails.
           </p>
         </div>
         <button
@@ -251,17 +251,17 @@ function AbrirChamado() {
       <div className="flex items-center gap-3 mb-6">
         <img src={require('../logo.png')} alt="Elus" className="w-10 h-10 rounded-xl" />
         <div>
-          <h1 className="text-lg font-bold text-[#1a1a2e]">Reportar Problema</h1>
-          <p className="text-xs text-gray-500">Grupo Elus Facilities</p>
+          <h1 className="text-lg font-bold text-[#1a1a2e]">Abrir chamado</h1>
+          <p className="text-xs text-gray-500">Informe o problema encontrado neste ambiente.</p>
         </div>
       </div>
 
       {ambiente && (
         <div className="bg-blue-50 text-blue-700 rounded-xl px-4 py-3 text-sm mb-5 flex items-center gap-2">
-          <span>ðŸ“</span>
+          <span className="text-xs font-semibold uppercase tracking-wide">Ambiente</span>
           <span className="font-semibold">{ambiente.nome}</span>
           {ambiente.localizacao && (
-            <span className="text-blue-500">â€” {ambiente.localizacao}</span>
+            <span className="text-blue-500">- {ambiente.localizacao}</span>
           )}
         </div>
       )}
@@ -276,13 +276,13 @@ function AbrirChamado() {
               value={form.nome_solicitante}
               onChange={handleChange}
               className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
-              placeholder="JoÃ£o Silva"
+              placeholder="João Silva"
               autoComplete="name"
               required
             />
           </div>
 
-          {/* E-mail agora obrigatÃ³rio */}
+          {/* E-mail agora obrigatório */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1">
               E-mail *
@@ -307,7 +307,7 @@ function AbrirChamado() {
               value={form.titulo}
               onChange={handleChange}
               className="w-full border border-gray-300 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
-              placeholder="Ex: Ar-condicionado nÃ£o funciona"
+              placeholder="Ex: Ar-condicionado não funciona"
               required
             />
           </div>
@@ -329,14 +329,14 @@ function AbrirChamado() {
             />
             <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2">
               <p className="text-xs font-medium text-gray-600">
-                GravaÃ§Ã£o de voz disponÃ­vel
+                Gravação de voz disponível
               </p>
               <button
                 type="button"
                 onClick={alternarGravacao}
                 disabled={transcrevendo || enviando}
-                aria-label={gravando ? 'Parar gravaÃ§Ã£o' : 'Iniciar gravaÃ§Ã£o'}
-                title={gravando ? 'Parar gravaÃ§Ã£o' : 'Iniciar gravaÃ§Ã£o'}
+                aria-label={gravando ? 'Parar gravação' : 'Iniciar gravação'}
+                title={gravando ? 'Parar gravação' : 'Iniciar gravação'}
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition disabled:opacity-60 ${
                   gravando
                     ? 'bg-red-600 text-white hover:bg-red-700'
@@ -371,7 +371,7 @@ function AbrirChamado() {
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1">
               Anexos{' '}
-              <span className="font-normal text-gray-400 text-xs">(opcional, ate 5)</span>
+              <span className="font-normal text-gray-400 text-xs">(opcional, até 5)</span>
             </label>
             <input
               type="file"
@@ -385,7 +385,7 @@ function AbrirChamado() {
             {anexos.length > 0 && (
               <div className="text-xs text-green-600 mt-1 space-y-0.5">
                 {anexos.map((anexo) => (
-                  <p key={`${anexo.name}-${anexo.lastModified}`}>📎 {anexo.name}</p>
+                  <p key={`${anexo.name}-${anexo.lastModified}`}>{anexo.name}</p>
                 ))}
               </div>
             )}
@@ -398,7 +398,7 @@ function AbrirChamado() {
             disabled={enviando || transcrevendo || gravando}
             className="w-full bg-[#1a1a2e] text-white py-4 rounded-xl font-semibold text-base hover:bg-[#2a2a4e] transition disabled:opacity-60"
           >
-            {enviando ? 'Enviando...' : transcrevendo || gravando ? 'Aguarde...' : 'Reportar Problema'}
+            {enviando ? 'Enviando...' : transcrevendo || gravando ? 'Aguarde...' : 'Enviar chamado'}
           </button>
 
         </form>
