@@ -6,6 +6,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from app.routers import convites
+from app.config import settings
 
 from app.database import Base, engine, SessionLocal
 from app.models import Tenant, Usuario, Ambiente, Chamado, AuditoriaChamado, ChecklistItem
@@ -44,9 +45,11 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001", "http://192.168.0.162:3001", "http://192.168.0.162:3000", "http://192.168.15.16:3000", "http://192.168.15.15:3000"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
