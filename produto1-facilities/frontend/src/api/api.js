@@ -4,6 +4,9 @@ const API_URL = process.env.REACT_APP_API_URL || `http://${window.location.hostn
 
 const api = axios.create({
   baseURL: API_URL,
+  headers: {
+    'ngrok-skip-browser-warning': 'true',
+  },
 });
 
 // Injeta o token em toda requisição automaticamente
