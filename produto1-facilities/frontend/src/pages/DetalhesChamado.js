@@ -128,6 +128,7 @@ function DetalhesChamado() {
   const itensTotais   = chamado?.checklist_items?.length || 0;
   const checklistOk   = itensTotais > 0 && itensOk === itensTotais;
   const podeResolver  = chamado?.status === 'em_andamento' && checklistOk;
+  const anexosAbertura = chamado?.anexos?.filter((anexo) => anexo.origem === 'abertura') || [];
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center">
@@ -208,12 +209,32 @@ function DetalhesChamado() {
             )}
           </div>
 
-          {chamado.foto_abertura_url && (
+          {chamado.foto_abertura_url && anexosAbertura.length === 0 && (
             <img
               src={chamado.foto_abertura_url}
               alt="Foto de abertura"
               className="w-full rounded-xl object-cover max-h-48"
             />
+          )}
+
+          {anexosAbertura.length > 0 && (
+            <div className="border-t border-gray-100 pt-3">
+              <p className="text-xs font-semibold text-gray-500 mb-2">Anexos do chamado</p>
+              <div className="space-y-2">
+                {anexosAbertura.map((anexo) => (
+                  <a
+                    key={anexo.id}
+                    href={anexo.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                  >
+                    <span className="truncate">{anexo.nome_original || anexo.filename}</span>
+                    <span className="shrink-0 text-xs font-semibold text-blue-600">Abrir</span>
+                  </a>
+                ))}
+              </div>
+            </div>
           )}
         </div>
 

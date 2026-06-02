@@ -7,6 +7,7 @@ from app.database import get_db
 from app.config import settings
 from app.models.chamado import (Chamado, StatusChamado, PrioridadeChamado,
                                  CategoriaChamado, SLA_POR_PRIORIDADE)
+from app.models.anexo import ChamadoAnexo
 from app.models.ambiente import Ambiente
 from app.models.checklist import ChecklistItem, CHECKLIST_TEMPLATES
 from app.schemas.chamado import ChamadoResponse, TimelineResponse, TimelineItem
@@ -40,6 +41,14 @@ AUDIO_MIME_EXTENSIONS = {
     "audio/wav": ".wav",
 }
 
+MAX_ANEXOS_ABERTURA = 5
+TIPOS_ANEXO_ABERTURA = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "application/pdf",
+}
+
 TRANSICOES_VALIDAS = {
     StatusChamado.aberto:       [StatusChamado.triagem, StatusChamado.cancelado],
     StatusChamado.triagem:      [StatusChamado.em_andamento, StatusChamado.cancelado],
@@ -65,7 +74,10 @@ def validar_transicao(status_atual: StatusChamado, novo_status: StatusChamado):
 
 
 def get_chamado_or_404(chamado_id: int, current_user: Usuario, db: Session) -> Chamado:
-    chamado = db.query(Chamado).filter(
+    chamado = db.query(Chamado).options(
+        selectinload(Chamado.anexos),
+        selectinload(Chamado.checklist_items),
+    ).filter(
         Chamado.id == chamado_id,
         Chamado.tenant_id == current_user.tenant_id
     ).first()
@@ -85,6 +97,7 @@ async def abrir_chamado(
     nome_solicitante:  str        = Form(...),
     email_solicitante: str        = Form(""),
     foto:              UploadFile = File(None),
+    anexos:            list[UploadFile] = File(None),
     db: Session = Depends(get_db)
 ):
     ambiente = db.query(Ambiente).filter(
@@ -94,18 +107,53 @@ async def abrir_chamado(
     if not ambiente:
         raise HTTPException(status_code=404, detail="QR Code inválido")
 
-    foto_url = None
+    arquivos = []
     if foto and foto.filename:
-        resultado = await fazer_upload(foto, "abertura", 0)
-        foto_url  = resultado["url"]
+        arquivos.append(foto)
+    arquivos.extend([anexo for anexo in (anexos or []) if anexo and anexo.filename])
+
+    if len(arquivos) > MAX_ANEXOS_ABERTURA:
+        raise HTTPException(status_code=400, detail="Máximo de 5 anexos por chamado.")
+
+    for arquivo in arquivos:
+        mime_type = (arquivo.content_type or "").split(";")[0].strip().lower()
+        if mime_type not in TIPOS_ANEXO_ABERTURA:
+            raise HTTPException(
+                status_code=400,
+                detail="Arquivo inválido. Envie apenas JPG, PNG, WEBP ou PDF."
+            )
 
     chamado = Chamado(
         tenant_id=ambiente.tenant_id, ambiente_id=ambiente.id,
-        titulo=titulo, descricao=descricao, foto_abertura_url=foto_url,
+        titulo=titulo, descricao=descricao,
         nome_solicitante=nome_solicitante, email_solicitante=email_solicitante,
         categoria=None, prioridade=None, sla_horas=None, sla_vence_em=None,
     )
     db.add(chamado)
+    db.flush()
+
+    foto_url = None
+    for arquivo in arquivos:
+        resultado = await fazer_upload(
+            arquivo,
+            "abertura",
+            chamado.id,
+            tipos_permitidos=TIPOS_ANEXO_ABERTURA,
+        )
+        db.add(ChamadoAnexo(
+            chamado_id=chamado.id,
+            url=resultado["url"],
+            filename=resultado["filename"],
+            nome_original=arquivo.filename,
+            mime_type=resultado["mime_type"],
+            tamanho_kb=resultado["tamanho_kb"],
+            origem="abertura",
+        ))
+        if foto_url is None and resultado["mime_type"].startswith("image/"):
+            foto_url = resultado["url"]
+
+    if foto_url:
+        chamado.foto_abertura_url = foto_url
     db.commit()
     db.refresh(chamado)
 
@@ -481,6 +529,7 @@ def listar_chamados(
     total = query.count()
     items = (query
         .options(selectinload(Chamado.checklist_items),
+                 selectinload(Chamado.anexos),
                  selectinload(Chamado.tecnico),
                  selectinload(Chamado.ambiente))
         .order_by(Chamado.aberto_em.desc())

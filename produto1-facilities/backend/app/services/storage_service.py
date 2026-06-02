@@ -23,7 +23,8 @@ def get_supabase() -> Client:
 async def fazer_upload(
     arquivo: UploadFile,
     pasta: str,           # ex: "abertura" ou "resolucao"
-    chamado_id: int
+    chamado_id: int,
+    tipos_permitidos: set[str] | None = None
 ) -> dict:
     """
     Faz upload de um arquivo para o Supabase Storage.
@@ -36,7 +37,8 @@ async def fazer_upload(
     mime_type = arquivo.content_type or "application/octet-stream"
 
     # 2. Validar tipo permitido
-    if mime_type not in TIPOS_PERMITIDOS:
+    tipos_validos = tipos_permitidos or TIPOS_PERMITIDOS
+    if mime_type not in tipos_validos:
         raise HTTPException(
             status_code=400,
             detail=f"Tipo de arquivo não permitido: {mime_type}. "

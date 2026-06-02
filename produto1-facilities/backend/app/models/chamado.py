@@ -100,3 +100,4 @@ class Chamado(Base):
         order_by="AuditoriaChamado.criado_em"
     )
     checklist_items = relationship("ChecklistItem", back_populates="chamado")
+    anexos = relationship("ChamadoAnexo", back_populates="chamado")
