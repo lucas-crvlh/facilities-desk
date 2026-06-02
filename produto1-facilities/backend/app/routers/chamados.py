@@ -168,7 +168,7 @@ async def abrir_chamado(
             numero=chamado.id, titulo=chamado.titulo)
 
     return {"numero_chamado": chamado.id, "titulo": chamado.titulo,
-            "mensagem": "Chamado registrado com sucesso. Voce recebera atualizacoes por e-mail."}
+            "mensagem": "Chamado registrado com sucesso. Você receberá atualizações por e-mail."}
 
 
 @router.post("/transcrever-audio")
