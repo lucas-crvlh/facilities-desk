@@ -51,7 +51,7 @@ Apos alterar, reinicie o frontend com `npm start`.
 ## Como subir o backend
 
 ```powershell
-cd "C:\Users\Lucas Carvalho\Documents\elus-platform\produto1-facilities\backend"
+cd "seu-projeto/facilities-desk\produto1-facilities\backend"
 .\venv\Scripts\Activate.ps1
 python -m uvicorn app.main:app --reload --host 0.0.0.0
 ```
@@ -59,7 +59,7 @@ python -m uvicorn app.main:app --reload --host 0.0.0.0
 ## Como subir o frontend
 
 ```powershell
-cd "C:\Users\Lucas Carvalho\Documents\elus-platform\produto1-facilities\frontend"
+cd "seu-projeto/facilities-desk\produto1-facilities\frontend"
 $env:HOST="0.0.0.0"
 npm start
 ```

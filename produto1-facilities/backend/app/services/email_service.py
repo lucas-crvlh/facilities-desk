@@ -10,7 +10,7 @@ def enviar_email(destinatario: str, assunto: str, html: str):
     msg["Subject"]  = assunto
     msg["From"]     = f"Elus Facilities <{settings.gmail_user}>"
     msg["To"]       = destinatario
-    msg["Reply-To"] = "noreply@grupoelus.com.br"
+    msg["Reply-To"] = "noreply@facilities-desk.app"
 
     msg.attach(MIMEText(html, "html"))
 
